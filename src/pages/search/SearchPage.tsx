@@ -35,6 +35,9 @@ const PAGES: SearchResult[] = [
   { type: 'page', title: 'Samvat Converter', titleHi: 'संवत् परिवर्तक', description: 'Convert between Indian calendar eras — Vikram, Shaka, Kali Yuga, Bengali and more.', link: '/samvat' },
   { type: 'page', title: 'Numerology', titleHi: 'अंक ज्योतिष', description: 'Vedic numerology — Life Path, Birth Number, Destiny Number from name and birth date.', link: '/numerology' },
   { type: 'page', title: 'Daily Wisdom', titleHi: 'दैनिक ज्ञान', description: 'Daily wisdom quotes from Vedas, Upanishads, Bhagavad Gita, and ancient Indian texts.', link: '/wisdom' },
+  { type: 'page', title: 'Choghadiya', titleHi: 'चौघड़िया', description: 'Vedic daily time segments — 8 day and 8 night choghadiyas for auspicious timing.', link: '/choghadiya' },
+  { type: 'page', title: 'Hora', titleHi: 'होरा', description: 'Planetary hours — the 24 cosmic time lords governing each hour of the day.', link: '/hora' },
+  { type: 'page', title: 'Navagraha', titleHi: 'नवग्रह', description: 'Live sidereal positions of all 9 Vedic planets with rashi, degree, retrograde and dignity status.', link: '/planets' },
   { type: 'page', title: 'Settings', titleHi: 'सेटिंग्स', description: 'Theme, location, and app preferences.', link: '/settings' },
 ];
 
@@ -46,6 +49,9 @@ const CONCEPTS: SearchResult[] = [
   { type: 'concept', title: 'Rahu Kaal', titleHi: 'राहु काल', description: 'Inauspicious time period of approximately 1.5 hours ruled by Rahu. Varies by day of the week.', link: '/muhurat' },
   { type: 'concept', title: 'Abhijit Muhurat', titleHi: 'अभिजीत मुहूर्त', description: 'The most auspicious muhurat, centered around solar noon. Removes doshas of other muhurats.', link: '/muhurat' },
   { type: 'concept', title: 'Brahma Muhurat', titleHi: 'ब्रह्म मुहूर्त', description: 'Auspicious time 96 minutes before sunrise. Ideal for meditation and spiritual practices.', link: '/muhurat' },
+  { type: 'concept', title: 'Choghadiya', titleHi: 'चौघड़िया', description: '8 time segments per day ruled by classical planets. Used for selecting auspicious times for travel and activities.', link: '/choghadiya' },
+  { type: 'concept', title: 'Hora', titleHi: 'होरा', description: '24 planetary hours starting from sunrise, each governed by one of the 7 classical planets in Chaldean order.', link: '/hora' },
+  { type: 'concept', title: 'Navagraha', titleHi: 'नवग्रह', description: 'The nine celestial bodies of Vedic astrology: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.', link: '/planets' },
   { type: 'concept', title: 'Ayanamsa', titleHi: 'अयनांश', description: 'The angular difference between tropical and sidereal zodiacs. Lahiri Ayanamsa (~24.11°) is used in this app.', link: '/astronomy' },
   { type: 'concept', title: 'Vikram Samvat', titleHi: 'विक्रम संवत', description: 'Hindu calendar era starting 57 BCE. Widely used in North India. Currently year 2083.', link: '/panchang' },
   { type: 'concept', title: 'Shaka Samvat', titleHi: 'शक संवत', description: 'National Calendar of India starting 78 CE. Used in official Indian government calendars.', link: '/panchang' },

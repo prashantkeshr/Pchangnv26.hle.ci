@@ -5,7 +5,7 @@ import {
   Calendar, Star, Clock, BookOpen, Search, Settings,
   Sunrise, MoonStar, Telescope, Heart, CalendarHeart, GraduationCap,
   UserCircle, Globe, Sparkles, CircleDot, Landmark, CookingPot,
-  Flower2, CalendarRange, Hash, Feather
+  Flower2, CalendarRange, Hash, Feather, Timer, Binary, Orbit
 } from 'lucide-react';
 import { CelestialIcon } from '@/components/icons/CelestialIcon';
 import { useTheme } from '@/context/ThemeContext';
@@ -33,6 +33,9 @@ const NAV_ITEMS = [
   { path: '/samvat', label: 'Samvat', icon: CalendarRange },
   { path: '/numerology', label: 'Numerology', icon: Hash },
   { path: '/wisdom', label: 'Wisdom', icon: Feather },
+  { path: '/choghadiya', label: 'Choghadiya', icon: Timer },
+  { path: '/hora', label: 'Hora', icon: Binary },
+  { path: '/planets', label: 'Navagraha', icon: Orbit },
 ];
 
 export function Header() {
