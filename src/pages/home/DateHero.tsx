@@ -1,8 +1,9 @@
-import { ChevronLeft, ChevronRight, CalendarDays, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, MapPin, Sparkles } from 'lucide-react';
 import { useDate } from '@/context/DateContext';
 import { useLocation } from '@/context/LocationContext';
 import { formatDateLong, getDayName, getGreetingTime } from '@/utils/format';
 import { MandalaRing, FloatingParticles } from '@/components/decorative/SacredGeometry';
+import { KaalLogo } from '@/components/icons/KaalLogo';
 import type { PanchangData } from '@/types';
 import styles from './DateHero.module.css';
 
@@ -11,10 +12,10 @@ interface Props {
 }
 
 const GREETINGS: Record<string, [string, string]> = {
-  morning: ['Good Morning', 'शुभ प्रभात'],
+  morning:   ['Good Morning',   'शुभ प्रभात'],
   afternoon: ['Good Afternoon', 'शुभ दोपहर'],
-  evening: ['Good Evening', 'शुभ संध्या'],
-  night: ['Good Night', 'शुभ रात्रि'],
+  evening:   ['Good Evening',   'शुभ संध्या'],
+  night:     ['Good Night',     'शुभ रात्रि'],
 };
 
 export function DateHero({ panchang }: Props) {
@@ -25,21 +26,33 @@ export function DateHero({ panchang }: Props) {
   return (
     <section className={styles.hero}>
       <div className={styles.heroDecor}>
-        <MandalaRing size={300} className={styles.mandalaLeft} opacity={0.06} />
-        <MandalaRing size={300} className={styles.mandalaRight} opacity={0.06} />
-        <FloatingParticles count={15} />
+        <MandalaRing size={320} className={styles.mandalaLeft} opacity={0.05} />
+        <MandalaRing size={320} className={styles.mandalaRight} opacity={0.05} />
+        <FloatingParticles count={12} />
       </div>
 
+      {/* KAAL brand wordmark row */}
+      <div className={styles.brandRow}>
+        <KaalLogo size={48} className={styles.heroLogo} />
+        <div className={styles.brandBlock}>
+          <span className={styles.kaalWord}>KAAL</span>
+          <span className={styles.kaalSub}>Indian Panchang · Calendar · Astronomy</span>
+        </div>
+      </div>
+
+      {/* Greeting + location */}
       <div className={styles.top}>
         <div className={styles.greeting}>
           <h1 className={styles.greetingText}>{greeting[0]}</h1>
           <span className={styles.greetingHi}>{greeting[1]}</span>
         </div>
         <div className={styles.location}>
+          <MapPin size={12} style={{ opacity: 0.6 }} />
           {location.name}, {location.state}
         </div>
       </div>
 
+      {/* Date navigation */}
       <div className={styles.dateRow}>
         <button onClick={goToPrevDay} className={styles.navBtn} aria-label="Previous day">
           <ChevronLeft size={20} />
@@ -64,6 +77,7 @@ export function DateHero({ panchang }: Props) {
         </button>
       </div>
 
+      {/* Date controls */}
       <div className={styles.actions}>
         {!isToday && (
           <button onClick={goToToday} className={styles.todayBtn}>
@@ -83,6 +97,7 @@ export function DateHero({ panchang }: Props) {
         />
       </div>
 
+      {/* Quick panchang strip */}
       <div className={styles.quickInfo}>
         <span className={styles.quickItem}>
           <span className={styles.quickLabel}>वार</span>
@@ -110,6 +125,7 @@ export function DateHero({ panchang }: Props) {
         </span>
       </div>
 
+      {/* Shloka ticker */}
       <div className={styles.shlokaTicker}>
         <Sparkles size={12} className={styles.shlokaIcon} />
         <span className={styles.shlokaText}>

@@ -2,8 +2,12 @@
   flex: 1;
   padding: var(--space-6) 0 var(--space-12);
   background-image:
-    radial-gradient(circle at 20% 20%, rgba(196, 149, 106, 0.03) 0%, transparent 50%),
-    radial-gradient(circle at 80% 80%, rgba(45, 143, 143, 0.02) 0%, transparent 50%);
+    radial-gradient(ellipse at 15% 10%, rgba(198, 166, 107, 0.04) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 80%, rgba(64, 93, 145, 0.03) 0%, transparent 55%);
+}
+
+@media (max-width: 1023px) {
+  .dashboard { padding-bottom: calc(64px + var(--space-12)); }
 }
 
 .grid {

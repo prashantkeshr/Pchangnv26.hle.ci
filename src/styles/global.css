@@ -35,7 +35,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-gold-bright);
+  color: var(--color-champagne-2);
 }
 
 button {
@@ -58,6 +58,7 @@ img, svg {
 }
 
 h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
   color: var(--text-primary);
