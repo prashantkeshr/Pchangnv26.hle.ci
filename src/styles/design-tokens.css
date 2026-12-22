@@ -1,83 +1,139 @@
+/* ═══════════════════════════════════════════════════════════════════
+   KAAL design tokens — "Paper & Indigo" (light) / "Midnight" (dark)
+   Semantic names are stable; raw palette lives under --k-*.
+   ═══════════════════════════════════════════════════════════════════ */
 :root {
-  /* ── KAAL Brand Palette ── */
-  /* Midnight Celestial (dark) */
-  --color-midnight:      #0B1020;
-  --color-midnight-2:    #101828;
-  --color-midnight-3:    #182338;
-  --color-midnight-4:    #1E2D44;
-  --color-midnight-5:    #263554;
+  /* ── Raw palette ── */
+  --k-paper:        #F5EFE3;
+  --k-paper-2:      #EDE5D2;
+  --k-paper-3:      #E2D8BF;
+  --k-card:         #FBF8F0;
+  --k-ink:          #1C2238;
+  --k-ink-2:        #444B63;
+  --k-ink-3:        #61677F;
+  --k-rule:         #D8CDB3;
+  --k-rule-strong:  #BDAF90;
 
-  /* Ivory Celestial (light) */
-  --color-ivory-bg:      #F7F5F0;
-  --color-ivory-2:       #EFEDE8;
-  --color-ivory-3:       #E6E3DC;
-  --color-ivory-text:    #182338;
-  --color-ivory-text-2:  #3A4E6A;
-  --color-ivory-text-3:  #7A8FA8;
+  --k-vermilion:    #A92D1D;
+  --k-saffron:      #B9631A;
+  --k-gold:         #8F6A27;
+  --k-gold-fill:    #B8914A;
+  --k-indigo:       #27356D;
+  --k-teal:         #1C6B6C;
+  --k-blue:         #36579B;
+  --k-green:        #2F6B3F;
+  --k-plum:         #6A2F6B;
 
-  /* KAAL Accent: Champagne Gold */
-  --color-champagne:     #C6A66B;
-  --color-champagne-2:   #D4B87A;
-  --color-champagne-3:   #AE8B50;
-  --color-champagne-4:   #8A6E3C;
+  /* ── Semantic surfaces ── */
+  --bg-primary:    var(--k-paper);
+  --bg-secondary:  var(--k-paper-2);
+  --bg-tertiary:   var(--k-paper-3);
+  --bg-elevated:   var(--k-card);
+  --bg-overlay:    rgba(28, 34, 56, 0.55);
+  --bg-accent:     rgba(143, 106, 39, 0.07);
+  --surface-base:  var(--k-card);
 
-  /* KAAL Accent: Celestial Blue */
-  --color-celestial-blue:   #405D91;
-  --color-celestial-blue-2: #5273AB;
-  --color-celestial-blue-3: #2D4575;
+  --text-primary:   var(--k-ink);
+  --text-secondary: var(--k-ink-2);
+  --text-tertiary:  var(--k-ink-3);
+  --text-accent:    var(--k-gold);
+  --text-inverse:   #FBF8F0;
 
-  /* Moonlight Silver */
-  --color-moonlight:    #DCE4F2;
-  --color-moonlight-2:  #9BA8BC;
-  --color-moonlight-3:  #6B7A94;
+  --border-primary:   var(--k-rule);
+  --border-secondary: var(--k-rule-strong);
+  --border-accent:    var(--k-gold-fill);
 
-  /* Neutrals */
+  --surface-card:       var(--k-card);
+  --surface-card-hover: #FFFDF7;
+  --surface-highlight:  rgba(143, 106, 39, 0.08);
+  --surface-active:     rgba(39, 53, 109, 0.10);
+
+  /* Traditional paper (calendar / panchang tables) */
+  --paper-surface: #FBF6E9;
+  --paper-ink:     #1C2238;
+  --paper-rule:    #CFC2A3;
+  --paper-head:    #EADFC3;
+  --paper-holiday: var(--k-vermilion);
+
+  /* ── Accents (section accents override --accent-primary) ── */
+  --accent-primary:   var(--k-indigo);
+  --accent-secondary: var(--k-teal);
+  --accent-muted:     var(--k-gold);
+  --accent-blue:      var(--k-blue);
+  --section-accent:   var(--k-indigo);
+
+  --c-vermilion: var(--k-vermilion);
+  --c-saffron:   var(--k-saffron);
+  --c-gold:      var(--k-gold);
+  --c-indigo:    var(--k-indigo);
+  --c-teal:      var(--k-teal);
+  --c-blue:      var(--k-blue);
+  --c-green:     var(--k-green);
+  --c-plum:      var(--k-plum);
+
+  /* Semantic event colours */
+  --ev-national:  #1F6B44;
+  --ev-hindu:     var(--k-saffron);
+  --ev-vrat:      var(--k-indigo);
+  --ev-regional:  var(--k-plum);
+  --ev-islamic:   var(--k-teal);
+  --ev-christian: #8A2A52;
+  --ev-sikh:      #4A3B9A;
+  --ev-buddhist:  #0F6C8C;
+  --ev-jain:      #A8660A;
+  --ev-astro:     var(--k-blue);
+
+  /* Illustration colours (SVG libraries read these) */
+  --ill-line:     var(--k-ink);
+  --ill-fill:     rgba(143, 106, 39, 0.14);
+  --ill-accent:   var(--k-vermilion);
+  --ill-accent-2: var(--k-indigo);
+  --ill-gold:     var(--k-gold-fill);
+
+  /* Legacy aliases (kept so older pages keep working) */
   --color-white:   #ffffff;
   --color-black:   #000000;
+  --color-red:     var(--k-vermilion);
+  --color-green:   var(--k-green);
+  --color-orange:  var(--k-saffron);
+  --color-teal:    var(--k-teal);
+  --color-gold:        var(--k-gold-fill);
+  --color-gold-bright: #C9A35B;
+  --color-gold-muted:  var(--k-gold);
+  --color-champagne:   var(--k-gold-fill);
+  --color-champagne-2: #C9A35B;
+  --color-champagne-3: var(--k-gold);
+  --color-champagne-4: #6F521C;
+  --color-celestial-blue:   var(--k-blue);
+  --color-celestial-blue-2: var(--k-blue);
+  --color-midnight:   #0A1020;
+  --color-midnight-2: #0E1530;
+  --color-midnight-3: #141D3D;
+  --color-midnight-4: #19234A;
+  --color-moonlight:   #E7EBF6;
+  --color-moonlight-2: #AAB3CF;
+  --color-moonlight-3: #7F89AA;
+  --color-ivory-bg:    var(--k-paper);
+  --color-ivory-2:     var(--k-paper-2);
+  --color-ivory-3:     var(--k-paper-3);
+  --color-ivory-text:   var(--k-ink);
+  --color-ivory-text-2: var(--k-ink-2);
+  --color-ivory-text-3: var(--k-ink-3);
+  --color-gray-400: #9ca3b0;
 
-  /* Status */
-  --color-red:    #dc4a4a;
-  --color-green:  #34a853;
-  --color-orange: #e8873a;
-  --color-teal:   #2d8f8f;
-
-  /* ── Semantic tokens — Ivory Celestial (light, default) ── */
-  --bg-primary:    var(--color-ivory-bg);
-  --bg-secondary:  var(--color-ivory-2);
-  --bg-tertiary:   var(--color-ivory-3);
-  --bg-elevated:   var(--color-white);
-  --bg-overlay:    rgba(24, 35, 56, 0.5);
-  --bg-accent:     rgba(174, 139, 80, 0.06);
-
-  --text-primary:   var(--color-ivory-text);
-  --text-secondary: var(--color-ivory-text-2);
-  --text-tertiary:  var(--color-ivory-text-3);
-  --text-accent:    var(--color-champagne-3);
-  --text-inverse:   var(--color-white);
-
-  --border-primary:   rgba(24, 35, 56, 0.1);
-  --border-secondary: rgba(24, 35, 56, 0.16);
-  --border-accent:    var(--color-champagne-3);
-
-  --surface-card:       rgba(255, 255, 255, 0.85);
-  --surface-card-hover: rgba(255, 255, 255, 0.95);
-  --surface-highlight:  rgba(174, 139, 80, 0.07);
-  --surface-active:     rgba(174, 139, 80, 0.12);
-
-  --accent-primary:   var(--color-champagne-3);
-  --accent-secondary: var(--color-celestial-blue);
-  --accent-muted:     var(--color-champagne-4);
-  --accent-blue:      var(--color-celestial-blue);
-
-  --shadow-sm: 0 1px 3px rgba(24, 35, 56, 0.06);
-  --shadow-md: 0 4px 14px rgba(24, 35, 56, 0.09);
-  --shadow-lg: 0 8px 28px rgba(24, 35, 56, 0.12);
-  --shadow-xl: 0 16px 52px rgba(24, 35, 56, 0.15);
+  --shadow-sm: 0 1px 2px rgba(28, 34, 56, 0.07);
+  --shadow-md: 0 3px 12px rgba(28, 34, 56, 0.09);
+  --shadow-lg: 0 8px 26px rgba(28, 34, 56, 0.12);
+  --shadow-xl: 0 16px 48px rgba(28, 34, 56, 0.16);
 
   /* ── Typography ── */
   --font-heading: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
   --font-sans:    'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
-  --font-serif:   'Noto Serif Devanagari', Georgia, serif;
+  --font-serif:   'Noto Serif Devanagari', 'Noto Serif', Georgia, serif;
+  --font-deva:    'Noto Serif Devanagari', 'Noto Serif', serif;
+  --font-deva-ui: 'Noto Sans Devanagari', 'Inter', sans-serif;
+  --font-editorial: 'Noto Serif', 'Noto Serif Devanagari', Georgia, serif;
+  --font-num:     'Inter', system-ui, sans-serif;
   --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
 
   --text-xs:   0.75rem;
@@ -93,8 +149,9 @@
   --leading-tight:   1.25;
   --leading-normal:  1.5;
   --leading-relaxed: 1.7;
+  --leading-deva:    1.65;
 
-  --tracking-tight:  -0.015em;
+  --tracking-tight:  -0.01em;
   --tracking-normal: 0;
   --tracking-wide:   0.025em;
 
@@ -112,21 +169,19 @@
   --space-20: 5rem;
 
   --gutter:    1rem;
-  --max-width: 1400px;
+  --max-width: 1320px;
 
-  /* ── Radius ── */
-  --radius-sm:   6px;
-  --radius-md:   10px;
-  --radius-lg:   16px;
-  --radius-xl:   24px;
+  /* ── Radius (editorial: tighter than before) ── */
+  --radius-sm:   4px;
+  --radius-md:   8px;
+  --radius-lg:   12px;
+  --radius-xl:   16px;
   --radius-full: 9999px;
 
-  /* ── Transitions ── */
   --transition-fast: 150ms ease;
   --transition-base: 250ms ease;
   --transition-slow: 400ms ease;
 
-  /* ── Z-index ── */
   --z-dropdown: 100;
   --z-sticky:   200;
   --z-overlay:  300;
@@ -134,73 +189,131 @@
   --z-toast:    500;
 }
 
-/* ── Midnight Celestial — dark theme ── */
+/* Section accents — set data-section on a page root to recolour its accent */
+[data-section="panchang"] { --section-accent: var(--k-indigo);    --accent-primary: var(--k-indigo); }
+[data-section="calendar"] { --section-accent: var(--k-vermilion); --accent-primary: var(--k-vermilion); }
+[data-section="festival"] { --section-accent: var(--k-saffron);   --accent-primary: var(--k-saffron); }
+[data-section="vrat"]     { --section-accent: var(--k-plum);      --accent-primary: var(--k-plum); }
+[data-section="muhurat"]  { --section-accent: var(--k-green);     --accent-primary: var(--k-green); }
+[data-section="astro"]    { --section-accent: var(--k-teal);      --accent-primary: var(--k-teal); }
+[data-section="kundli"]   { --section-accent: var(--k-gold);      --accent-primary: var(--k-gold); }
+[data-section="learn"]    { --section-accent: var(--k-blue);      --accent-primary: var(--k-blue); }
+
+/* ═══ Midnight — dark theme ═══ */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg-primary:   var(--color-midnight);
-    --bg-secondary: var(--color-midnight-2);
-    --bg-tertiary:  var(--color-midnight-3);
-    --bg-elevated:  var(--color-midnight-4);
-    --bg-overlay:   rgba(0, 0, 0, 0.7);
-    --bg-accent:    rgba(198, 166, 107, 0.06);
+    --k-vermilion: #E4604A;
+    --k-saffron:   #EDA550;
+    --k-gold:      #D2AE6B;
+    --k-gold-fill: #C9A35B;
+    --k-indigo:    #9FB0F0;
+    --k-teal:      #55B8B4;
+    --k-blue:      #86A3E6;
+    --k-green:     #6CC08A;
+    --k-plum:      #C48BC6;
 
-    --text-primary:   var(--color-moonlight);
-    --text-secondary: var(--color-moonlight-2);
-    --text-tertiary:  var(--color-moonlight-3);
-    --text-accent:    var(--color-champagne);
-    --text-inverse:   var(--color-midnight);
+    --bg-primary:   #090E1C;
+    --bg-secondary: #0E1530;
+    --bg-tertiary:  #141D3D;
+    --bg-elevated:  #19234A;
+    --bg-overlay:   rgba(0, 0, 0, 0.72);
+    --bg-accent:    rgba(210, 174, 107, 0.07);
+    --surface-base: #0E1530;
 
-    --border-primary:   rgba(220, 228, 242, 0.08);
-    --border-secondary: rgba(220, 228, 242, 0.14);
-    --border-accent:    var(--color-champagne-3);
+    --text-primary:   #E7EBF6;
+    --text-secondary: #AAB3CF;
+    --text-tertiary:  #8691B3;
+    --text-accent:    #D2AE6B;
+    --text-inverse:   #090E1C;
 
-    --surface-card:       rgba(220, 228, 242, 0.04);
-    --surface-card-hover: rgba(220, 228, 242, 0.07);
-    --surface-highlight:  rgba(198, 166, 107, 0.07);
-    --surface-active:     rgba(198, 166, 107, 0.12);
+    --border-primary:   rgba(231, 235, 246, 0.11);
+    --border-secondary: rgba(231, 235, 246, 0.2);
+    --border-accent:    rgba(210, 174, 107, 0.55);
 
-    --accent-primary:   var(--color-champagne);
-    --accent-secondary: var(--color-celestial-blue-2);
-    --accent-muted:     var(--color-champagne-3);
-    --accent-blue:      var(--color-celestial-blue-2);
+    --surface-card:       rgba(231, 235, 246, 0.045);
+    --surface-card-hover: rgba(231, 235, 246, 0.08);
+    --surface-highlight:  rgba(210, 174, 107, 0.09);
+    --surface-active:     rgba(159, 176, 240, 0.14);
 
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.5);
-    --shadow-xl: 0 16px 52px rgba(0, 0, 0, 0.65);
+    --paper-surface: #0F1736;
+    --paper-ink:     #E7EBF6;
+    --paper-rule:    rgba(231, 235, 246, 0.16);
+    --paper-head:    #17214A;
+    --paper-holiday: #F0705A;
+
+    --ev-national: #5FC48C;
+    --ev-christian: #E283AE;
+    --ev-sikh: #A99BF0;
+    --ev-buddhist: #5CC0E3;
+    --ev-jain: #E5A347;
+
+    --ill-line:     #DCE3F5;
+    --ill-fill:     rgba(210, 174, 107, 0.16);
+    --ill-accent:   #E4604A;
+    --ill-accent-2: #9FB0F0;
+    --ill-gold:     #D2AE6B;
+
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.55);
+    --shadow-xl: 0 16px 52px rgba(0, 0, 0, 0.7);
   }
 }
 
 :root[data-theme="dark"] {
-  --bg-primary:   var(--color-midnight);
-  --bg-secondary: var(--color-midnight-2);
-  --bg-tertiary:  var(--color-midnight-3);
-  --bg-elevated:  var(--color-midnight-4);
-  --bg-overlay:   rgba(0, 0, 0, 0.7);
-  --bg-accent:    rgba(198, 166, 107, 0.06);
+  --k-vermilion: #E4604A;
+  --k-saffron:   #EDA550;
+  --k-gold:      #D2AE6B;
+  --k-gold-fill: #C9A35B;
+  --k-indigo:    #9FB0F0;
+  --k-teal:      #55B8B4;
+  --k-blue:      #86A3E6;
+  --k-green:     #6CC08A;
+  --k-plum:      #C48BC6;
 
-  --text-primary:   var(--color-moonlight);
-  --text-secondary: var(--color-moonlight-2);
-  --text-tertiary:  var(--color-moonlight-3);
-  --text-accent:    var(--color-champagne);
-  --text-inverse:   var(--color-midnight);
+  --bg-primary:   #090E1C;
+  --bg-secondary: #0E1530;
+  --bg-tertiary:  #141D3D;
+  --bg-elevated:  #19234A;
+  --bg-overlay:   rgba(0, 0, 0, 0.72);
+  --bg-accent:    rgba(210, 174, 107, 0.07);
+  --surface-base: #0E1530;
 
-  --border-primary:   rgba(220, 228, 242, 0.08);
-  --border-secondary: rgba(220, 228, 242, 0.14);
-  --border-accent:    var(--color-champagne-3);
+  --text-primary:   #E7EBF6;
+  --text-secondary: #AAB3CF;
+  --text-tertiary:  #8691B3;
+  --text-accent:    #D2AE6B;
+  --text-inverse:   #090E1C;
 
-  --surface-card:       rgba(220, 228, 242, 0.04);
-  --surface-card-hover: rgba(220, 228, 242, 0.07);
-  --surface-highlight:  rgba(198, 166, 107, 0.07);
-  --surface-active:     rgba(198, 166, 107, 0.12);
+  --border-primary:   rgba(231, 235, 246, 0.11);
+  --border-secondary: rgba(231, 235, 246, 0.2);
+  --border-accent:    rgba(210, 174, 107, 0.55);
 
-  --accent-primary:   var(--color-champagne);
-  --accent-secondary: var(--color-celestial-blue-2);
-  --accent-muted:     var(--color-champagne-3);
-  --accent-blue:      var(--color-celestial-blue-2);
+  --surface-card:       rgba(231, 235, 246, 0.045);
+  --surface-card-hover: rgba(231, 235, 246, 0.08);
+  --surface-highlight:  rgba(210, 174, 107, 0.09);
+  --surface-active:     rgba(159, 176, 240, 0.14);
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.5);
-  --shadow-xl: 0 16px 52px rgba(0, 0, 0, 0.65);
+  --paper-surface: #0F1736;
+  --paper-ink:     #E7EBF6;
+  --paper-rule:    rgba(231, 235, 246, 0.16);
+  --paper-head:    #17214A;
+  --paper-holiday: #F0705A;
+
+  --ev-national: #5FC48C;
+  --ev-christian: #E283AE;
+  --ev-sikh: #A99BF0;
+  --ev-buddhist: #5CC0E3;
+  --ev-jain: #E5A347;
+
+  --ill-line:     #DCE3F5;
+  --ill-fill:     rgba(210, 174, 107, 0.16);
+  --ill-accent:   #E4604A;
+  --ill-accent-2: #9FB0F0;
+  --ill-gold:     #D2AE6B;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.55);
+  --shadow-xl: 0 16px 52px rgba(0, 0, 0, 0.7);
 }

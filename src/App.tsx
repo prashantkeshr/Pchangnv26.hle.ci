@@ -30,6 +30,7 @@ import { DailyWisdomPage } from '@/pages/wisdom/DailyWisdomPage';
 import { ChoghadiyaPage } from '@/pages/choghadiya/ChoghadiyaPage';
 import { HoraPage } from '@/pages/hora/HoraPage';
 import { PlanetsPage } from '@/pages/planets/PlanetsPage';
+import { GalleryPage } from '@/pages/dev/GalleryPage';
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -72,6 +73,7 @@ function AnimatedRoutes() {
         <Route path="/choghadiya" element={<ChoghadiyaPage />} />
         <Route path="/hora" element={<HoraPage />} />
         <Route path="/planets" element={<PlanetsPage />} />
+        <Route path="/gallery" element={<GalleryPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<PlaceholderPage title="Page Not Found" />} />

@@ -1,0 +1,89 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: var(--space-4);
+}
+
+.card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  color: var(--text-primary);
+}
+
+.top {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.big {
+  flex-shrink: 0;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+}
+
+.meta {
+  min-width: 0;
+}
+
+.num {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  margin: 0;
+}
+
+.hindi {
+  font-family: var(--font-deva);
+  font-size: var(--text-lg);
+  color: var(--text-accent);
+  margin-bottom: var(--space-2);
+}
+
+.dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--space-3);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.dl dt {
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.dl dd {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.hi {
+  font-family: var(--font-deva);
+}
+
+.sizes {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-primary);
+}
+
+.sz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--text-tertiary);
+}
