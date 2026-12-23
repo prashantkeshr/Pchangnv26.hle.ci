@@ -1,0 +1,13 @@
+.fs-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); }
+.fs-next { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: center; padding: var(--space-5) 0; border-top: 3px solid; border-bottom: 1px solid var(--border-primary); }
+.fs-next h2 { font-family: var(--font-deva); font-size: clamp(1.75rem, 5vw, 2.75rem); line-height: 1.45; }
+.fs-en { font-size: var(--text-xl); font-family: var(--font-editorial); }
+.fs-kicker { color: var(--section-accent); font-size: var(--text-sm); font-weight: 600; }
+.fs-timeline { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); column-gap: var(--space-6); }
+.fs-timeline li { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr); gap: var(--space-3); align-items: center; padding: var(--space-3) 0 var(--space-3) var(--space-3); border-left: 3px solid; border-bottom: 1px solid var(--border-primary); margin-bottom: 2px; }
+.fs-timeline li.is-past { opacity: 0.62; }
+.fs-timeline time { display: flex; flex-direction: column; align-items: center; font-size: var(--text-xs); color: var(--text-tertiary); }
+.fs-timeline time b { font-family: var(--font-serif); font-size: var(--text-2xl); color: var(--text-primary); line-height: 1.1; }
+.fs-timeline div { display: flex; flex-direction: column; }
+.fs-timeline span { font-family: var(--font-deva); font-size: var(--text-sm); color: var(--text-secondary); }
+.fs-timeline small { font-size: 11px; color: var(--c-vermilion); }

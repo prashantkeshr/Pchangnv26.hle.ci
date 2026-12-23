@@ -1,5 +1,6 @@
 @import './design-tokens.css';
 @import './animations.css';
+@import './ui.css';
 
 *,
 *::before,
@@ -35,7 +36,7 @@ a {
 }
 
 a:hover {
-  color: var(--color-champagne-2);
+  color: var(--accent-secondary);
 }
 
 button {
@@ -70,7 +71,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 ::selection {
-  background: rgba(196, 149, 106, 0.3);
+  background: rgba(185, 99, 26, 0.25);
   color: var(--text-primary);
 }
 

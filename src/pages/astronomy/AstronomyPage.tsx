@@ -1,207 +1,115 @@
 import { useMemo } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays, Info } from 'lucide-react';
-import * as Astronomy from 'astronomy-engine';
-import { useDate } from '@/context/DateContext';
-import { useLocation } from '@/context/LocationContext';
-import { getSunData, getMoonData, getSunLongitude, getMoonLongitude } from '@/calculations/astronomy';
-import { Card } from '@/components/common/Card';
-import { MoonPhaseIcon } from '@/components/icons/MoonPhaseIcon';
-import { formatTime, formatDuration, formatDateLong } from '@/utils/format';
-import styles from './AstronomyPage.module.css';
+import * as A from 'astronomy-engine';
+import { Page, DateBar } from '@/components/ui/Page';
+import { MoonPhase, MoonPhaseStrip, phaseName, illuminatedFraction, DayArc, EarthGlobe, subsolarPoint, EclipseDiagram, EclipseDisc, SolarSystemOrbits, SkyWheel, MeteorRadiant, METEOR_SHOWERS } from '@/illustrations/astro';
+import { useDayPanchang, toPlace } from '@/utils/panchang';
+import { eclipsesBetween } from '@/engine/eclipses';
+import { moonSid, moonTrop, sunSid, sunTrop, wrap360 } from '@/engine/astro';
+import { computeKundali } from '@/engine/kundali';
+import { MONTHS_EN, MONTHS_SHORT } from '@/engine/time';
+import './astronomy.css';
 
-const LAHIRI_AYANAMSA = 24.11;
-
-const PLANET_NAMES: Array<{ body: Astronomy.Body; name: string; nameHi: string; symbol: string }> = [
-  { body: Astronomy.Body.Mercury, name: 'Mercury', nameHi: 'बुध', symbol: '☿' },
-  { body: Astronomy.Body.Venus, name: 'Venus', nameHi: 'शुक्र', symbol: '♀' },
-  { body: Astronomy.Body.Mars, name: 'Mars', nameHi: 'मंगल', symbol: '♂' },
-  { body: Astronomy.Body.Jupiter, name: 'Jupiter', nameHi: 'बृहस्पति', symbol: '♃' },
-  { body: Astronomy.Body.Saturn, name: 'Saturn', nameHi: 'शनि', symbol: '♄' },
-];
-
-const RASHI_NAMES = [
-  'Mesha (Aries)', 'Vrishabha (Taurus)', 'Mithuna (Gemini)', 'Karka (Cancer)',
-  'Simha (Leo)', 'Kanya (Virgo)', 'Tula (Libra)', 'Vrishchika (Scorpio)',
-  'Dhanu (Sagittarius)', 'Makara (Capricorn)', 'Kumbha (Aquarius)', 'Meena (Pisces)',
-];
-
-function getRashi(longitude: number): string {
-  const idx = Math.floor(longitude / 30) % 12;
-  return RASHI_NAMES[idx]!;
-}
-
-function normalize(deg: number): number {
-  return ((deg % 360) + 360) % 360;
-}
-
-interface PlanetInfo {
-  name: string;
-  nameHi: string;
-  symbol: string;
-  tropicalLong: number;
-  siderealLong: number;
-  rashi: string;
-}
-
-function getPlanetaryPositions(date: Date): PlanetInfo[] {
-  const astroDate = Astronomy.MakeTime(date);
-  return PLANET_NAMES.map((p) => {
-    try {
-      const tropical = Astronomy.EclipticLongitude(p.body, astroDate);
-      const sidereal = normalize(tropical - LAHIRI_AYANAMSA);
-      return {
-        name: p.name,
-        nameHi: p.nameHi,
-        symbol: p.symbol,
-        tropicalLong: tropical,
-        siderealLong: sidereal,
-        rashi: getRashi(sidereal),
-      };
-    } catch (err) {
-      console.error(`Planet ${p.name} calculation error:`, err);
-      return {
-        name: p.name, nameHi: p.nameHi, symbol: p.symbol,
-        tropicalLong: 0, siderealLong: 0, rashi: 'N/A',
-      };
-    }
-  });
-}
-
-const ECLIPSES_2026 = [
-  { date: '2026-02-17', type: 'Solar', subtype: 'Annular', nameHi: 'सूर्य ग्रहण (वलयाकार)', visibility: 'Antarctica, South America' },
-  { date: '2026-03-03', type: 'Lunar', subtype: 'Total', nameHi: 'चंद्र ग्रहण (पूर्ण)', visibility: 'Americas, Europe, Africa' },
-  { date: '2026-08-12', type: 'Solar', subtype: 'Total', nameHi: 'सूर्य ग्रहण (पूर्ण)', visibility: 'Arctic, Greenland, Spain, Iceland' },
-  { date: '2026-08-28', type: 'Lunar', subtype: 'Partial', nameHi: 'चंद्र ग्रहण (आंशिक)', visibility: 'Asia, Australia, Pacific, Americas' },
-];
+const PHASES = ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter'];
+const ORBITS: [string, A.Body, number][] = [['Mercury', A.Body.Mercury, 0.39], ['Venus', A.Body.Venus, 0.72], ['Earth', A.Body.Earth, 1], ['Mars', A.Body.Mars, 1.52], ['Jupiter', A.Body.Jupiter, 5.2], ['Saturn', A.Body.Saturn, 9.54]];
 
 export function AstronomyPage() {
-  const { selectedDate, goToPrevDay, goToNextDay, goToToday, isToday, setSelectedDate } = useDate();
-  const { location } = useLocation();
+  const { day, location, t } = useDayPanchang();
+  const at = day.sunriseMs;
+  const elong = wrap360(moonTrop(at) - sunTrop(at));
+  const fmtDay = (ms: number) => new Intl.DateTimeFormat('en-IN', { timeZone: location.tz, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(ms);
 
-  const sunData = useMemo(() => getSunData(selectedDate, location.lat, location.lng), [selectedDate, location.lat, location.lng]);
-  const moonData = useMemo(() => getMoonData(selectedDate, location.lat, location.lng), [selectedDate, location.lat, location.lng]);
-  const sunLong = useMemo(() => getSunLongitude(selectedDate), [selectedDate]);
-  const moonLong = useMemo(() => getMoonLongitude(selectedDate), [selectedDate]);
-  const planets = useMemo(() => getPlanetaryPositions(selectedDate), [selectedDate]);
-
-  const siderealSun = normalize(sunLong - LAHIRI_AYANAMSA);
-  const siderealMoon = normalize(moonLong - LAHIRI_AYANAMSA);
+  const quarters = useMemo(() => {
+    const out: { phase: number; ms: number }[] = [];
+    let q = A.SearchMoonQuarter(new Date(at));
+    for (let i = 0; i < 4; i++) { out.push({ phase: q.quarter, ms: q.time.date.getTime() }); q = A.NextMoonQuarter(q); }
+    return out;
+  }, [at]);
+  const eclipses = useMemo(() => eclipsesBetween(at - 86400000, at + 730 * 86400000, toPlace(location)), [at, location]);
+  const bodies = useMemo(() => ORBITS.map(([name, body, radiusAu]) => ({ name, radiusAu, helioLon: A.EclipticLongitude(body, new Date(at)) })), [at]);
+  const planets = useMemo(() => {
+    const iso = new Date(at).toISOString();
+    const k = computeKundali({ date: iso.slice(0, 10), time: iso.slice(11, 16), lat: location.lat, lng: location.lng, tz: 'UTC' });
+    return k.grahas.filter((g) => !['Sun', 'Moon'].includes(g.key)).map((g) => ({ name: g.key as never, lon: g.lon }));
+  }, [at, location]);
+  const showers = useMemo(() => {
+    const y = day.civil.y;
+    return METEOR_SHOWERS.map((s) => {
+      let when = Date.UTC(y, s.peakMonth - 1, s.peakDayStart);
+      if (when < at - 3 * 86400000) when = Date.UTC(y + 1, s.peakMonth - 1, s.peakDayStart);
+      const e = wrap360(moonTrop(when) - sunTrop(when));
+      return { ...s, when, moon: illuminatedFraction(e) };
+    }).sort((a, b) => a.when - b.when);
+  }, [at, day.civil.y]);
+  const ss = subsolarPoint(new Date(at));
 
   return (
-    <main className={styles.page}>
-      <div className="container">
-        <div className={styles.hero}>
-          <h1 className={styles.title}>Astronomy · खगोल विज्ञान</h1>
-          <p className={styles.subtitle}>Celestial positions and events for {formatDateLong(selectedDate)}</p>
-        </div>
-
-        <div className={styles.dateNav}>
-          <button onClick={goToPrevDay} className={styles.navBtn}><ChevronLeft size={18} /></button>
-          <span className={styles.dateLabel}>{formatDateLong(selectedDate)}</span>
-          <button onClick={goToNextDay} className={styles.navBtn}><ChevronRight size={18} /></button>
-          {!isToday && (
-            <button onClick={goToToday} className={styles.todayBtn}><CalendarDays size={14} /> Today</button>
-          )}
-          <input
-            type="date" className={styles.datePicker}
-            value={`${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`}
-            onChange={(e) => { const d = new Date(e.target.value + 'T00:00:00'); if (!isNaN(d.getTime())) setSelectedDate(d); }}
-          />
-        </div>
-
-        <div className={styles.grid}>
-          {/* Sun */}
-          <Card title="Sun" titleHi="सूर्य">
-            <div className={styles.celestialMain}>
-              <div className={styles.celestialIcon}>☀</div>
-              <div className={styles.celestialData}>
-                <div className={styles.row}><span>Tropical Longitude</span><span>{sunLong.toFixed(2)}°</span></div>
-                <div className={styles.row}><span>Sidereal Longitude</span><span>{siderealSun.toFixed(2)}°</span></div>
-                <div className={styles.row}><span>Rashi</span><span>{getRashi(siderealSun)}</span></div>
-                <div className={styles.row}><span>Sunrise</span><span>{formatTime(sunData.sunrise)}</span></div>
-                <div className={styles.row}><span>Sunset</span><span>{formatTime(sunData.sunset)}</span></div>
-                <div className={styles.row}><span>Solar Noon</span><span>{formatTime(sunData.solarNoon)}</span></div>
-                <div className={styles.row}><span>Day Duration</span><span>{formatDuration(sunData.dayDuration)}</span></div>
-                <div className={styles.row}><span>Night Duration</span><span>{formatDuration(sunData.nightDuration)}</span></div>
-              </div>
+    <Page section="astro" title="Astronomy" intro={`Computed for sunrise on the selected day at ${location.name}. This page is astronomy; it makes no astrological claims.`} actions={<DateBar />}>
+      <div className="k-split even">
+        <section>
+          <h2 className="k-h2">The Moon</h2>
+          <div className="as-moon">
+            <MoonPhase elongation={elong} size={168} />
+            <div>
+              <p className="as-big">{phaseName(elong)}</p>
+              <p className="k-prose">{Math.round(illuminatedFraction(elong) * 100)}% illuminated<br />Rises {t(day.moonriseMs)} · sets {t(day.moonsetMs)}</p>
             </div>
-          </Card>
-
-          {/* Moon */}
-          <Card title="Moon" titleHi="चंद्रमा">
-            <div className={styles.celestialMain}>
-              <div className={styles.moonIcon}>
-                <MoonPhaseIcon phase={moonData.phase} size={56} />
-              </div>
-              <div className={styles.celestialData}>
-                <div className={styles.row}><span>Tropical Longitude</span><span>{moonLong.toFixed(2)}°</span></div>
-                <div className={styles.row}><span>Sidereal Longitude</span><span>{siderealMoon.toFixed(2)}°</span></div>
-                <div className={styles.row}><span>Rashi</span><span>{getRashi(siderealMoon)}</span></div>
-                <div className={styles.row}><span>Phase</span><span>{moonData.phaseName}</span></div>
-                <div className={styles.row}><span>Illumination</span><span>{moonData.illumination.toFixed(1)}%</span></div>
-                <div className={styles.row}><span>Age</span><span>{moonData.age.toFixed(1)} days</span></div>
-                <div className={styles.row}><span>Moonrise</span><span>{formatTime(moonData.moonrise)}</span></div>
-                <div className={styles.row}><span>Moonset</span><span>{formatTime(moonData.moonset)}</span></div>
-                <div className={styles.row}><span>Next Full Moon</span><span>{moonData.nextFullMoon?.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) ?? '—'}</span></div>
-                <div className={styles.row}><span>Next New Moon</span><span>{moonData.nextNewMoon?.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) ?? '—'}</span></div>
-              </div>
-            </div>
-          </Card>
-
-          {/* Planetary Positions */}
-          <Card title="Planetary Positions" titleHi="ग्रह स्थिति">
-            <div className={styles.planetTable}>
-              <div className={styles.planetHeader}>
-                <span>Planet</span>
-                <span>Sidereal</span>
-                <span>Rashi</span>
-              </div>
-              {planets.map((p) => (
-                <div key={p.name} className={styles.planetRow}>
-                  <div className={styles.planetName}>
-                    <span className={styles.planetSymbol}>{p.symbol}</span>
-                    <div>
-                      <div>{p.name}</div>
-                      <div className={styles.planetHi}>{p.nameHi}</div>
-                    </div>
-                  </div>
-                  <span className={styles.planetDeg}>{p.siderealLong.toFixed(2)}°</span>
-                  <span className={styles.planetRashi}>{p.rashi}</span>
-                </div>
-              ))}
-            </div>
-            <div className={styles.infoBox}>
-              <Info size={14} />
-              <span>Positions use Lahiri Ayanamsa (~24.11°) for sidereal correction. Computed with astronomy-engine.</span>
-            </div>
-          </Card>
-
-          {/* Eclipses */}
-          <Card title="Eclipses 2026" titleHi="ग्रहण 2026">
-            <div className={styles.eclipseList}>
-              {ECLIPSES_2026.map((e, i) => {
-                const d = new Date(e.date + 'T00:00:00');
-                const isPast = d < new Date();
-                return (
-                  <div key={i} className={`${styles.eclipseItem} ${isPast ? styles.eclipsePast : ''}`}>
-                    <div className={styles.eclipseDate}>
-                      <span className={styles.eclipseDay}>{d.getDate()}</span>
-                      <span className={styles.eclipseMonth}>{d.toLocaleDateString('en-IN', { month: 'short' })}</span>
-                    </div>
-                    <div className={styles.eclipseInfo}>
-                      <div className={styles.eclipseName}>
-                        {e.type} Eclipse — {e.subtype}
-                      </div>
-                      <div className={styles.eclipseHi}>{e.nameHi}</div>
-                      <div className={styles.eclipseVis}>Visibility: {e.visibility}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-        </div>
+          </div>
+          <MoonPhaseStrip />
+          <div className="k-sheet"><table className="k-table"><tbody>
+            {quarters.map((q) => <tr key={q.ms}><th scope="row">{PHASES[q.phase]}</th><td>{fmtDay(q.ms)}</td></tr>)}
+          </tbody></table></div>
+        </section>
+        <section>
+          <h2 className="k-h2">Day and night on Earth</h2>
+          <div className="as-center">
+            <EarthGlobe subsolarLat={ss.lat} subsolarLon={ss.lon} centerLat={location.lat} centerLon={location.lng} markers={[{ lat: location.lat, lon: location.lng, label: location.name }]} size={300} />
+          </div>
+          <p className="k-prose">Sub-solar point {ss.lat.toFixed(1)}°, {ss.lon.toFixed(1)}°. The graticule shows the day–night terminator; coastlines are not drawn.</p>
+          <DayArc sunrise={new Date(day.sunriseMs)} sunset={new Date(day.sunsetMs)} moonrise={day.moonriseMs ? new Date(day.moonriseMs) : null} moonset={day.moonsetMs ? new Date(day.moonsetMs) : null} tz={location.tz} size={520} />
+        </section>
       </div>
-    </main>
+
+      <h2 className="k-h2">Eclipses in the next two years</h2>
+      <div className="as-eclipses">
+        {eclipses.map((e) => (
+          <article key={e.peakMs} className={e.visible ? 'is-visible' : ''}>
+            <EclipseDisc kind={e.kind} magnitude={e.kind === 'solar' ? Math.max(0.05, e.magnitude) : e.subtype === 'total' ? 1.05 : Math.max(0.3, e.magnitude)} annular={e.subtype === 'annular'} penumbral={e.subtype === 'penumbral'} size={72} />
+            <div>
+              <strong>{e.civil.d} {MONTHS_SHORT[e.civil.m - 1]} {e.civil.y}</strong>
+              <span>{e.subtype} {e.kind} eclipse</span>
+              <small>Maximum {fmtDay(e.peakMs)}</small>
+              <small>{e.visible ? `Visible from ${location.name}` : `Not visible from ${location.name}`}</small>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="k-split even">
+        <figure><EclipseDiagram kind="solar" size={560} /><figcaption className="k-prose">Solar eclipse: the Moon between Sun and Earth, only at new Moon. Schematic, not to scale.</figcaption></figure>
+        <figure><EclipseDiagram kind="lunar" size={560} /><figcaption className="k-prose">Lunar eclipse: the Moon passes through Earth’s shadow, only at full Moon.</figcaption></figure>
+      </div>
+
+      <div className="k-split even">
+        <section>
+          <h2 className="k-h2">Sidereal sky: Rashi and Nakshatra</h2>
+          <div className="as-center"><SkyWheel sunSidereal={sunSid(at)} moonSidereal={moonSid(at)} planets={planets} size={480} /></div>
+        </section>
+        <section>
+          <h2 className="k-h2">Planets around the Sun</h2>
+          <div className="as-center"><SolarSystemOrbits bodies={bodies} size={480} /></div>
+          <p className="k-prose">Heliocentric longitudes are accurate; orbit radii are compressed to fit.</p>
+        </section>
+      </div>
+
+      <h2 className="k-h2">Meteor showers</h2>
+      <div className="as-showers">
+        <MeteorRadiant size={240} />
+        <div className="k-sheet k-scroll"><table className="k-table">
+          <thead><tr><th>Shower</th><th>Peak (approx.)</th><th>Typical ZHR</th><th>Moonlight</th></tr></thead>
+          <tbody>{showers.map((s) => (
+            <tr key={s.name}><td>{s.name}</td><td>{s.peakDayStart}{s.peakDayEnd !== s.peakDayStart ? `–${s.peakDayEnd}` : ''} {MONTHS_EN[s.peakMonth - 1]} {new Date(s.when).getUTCFullYear()}</td><td>{s.zhr ?? 'variable'}</td><td>{Math.round(s.moon * 100)}%</td></tr>
+          ))}</tbody>
+        </table></div>
+      </div>
+    </Page>
   );
 }

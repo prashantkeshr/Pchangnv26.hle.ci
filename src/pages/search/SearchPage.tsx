@@ -1,7 +1,10 @@
 import { useState, useMemo } from 'react';
 import { Search as SearchIcon, Calendar, Sparkles, MapPin, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { FESTIVALS_2026, FESTIVAL_TYPE_COLORS, FESTIVAL_TYPE_LABELS } from '@/data/festivals';
+import { festivalsForYear } from '@/engine/festivals';
+import { useLocation } from '@/context/LocationContext';
+import { toPlace } from '@/utils/panchang';
+import { MONTHS_EN } from '@/engine/time';
 import styles from './SearchPage.module.css';
 
 interface SearchResult {
@@ -15,10 +18,10 @@ interface SearchResult {
 }
 
 const PAGES: SearchResult[] = [
-  { type: 'page', title: 'Home Dashboard', titleHi: 'होम डैशबोर्ड', description: 'Daily Panchang overview with sun, moon, and muhurat data.', link: '/' },
+  { type: 'page', title: 'Today', titleHi: 'आज', description: 'Daily Panchang overview with sun, moon, and muhurat data.', link: '/' },
   { type: 'page', title: 'Panchang Detail', titleHi: 'पंचांग विस्तार', description: 'Full Panchang data with Tithi, Nakshatra, Yoga, Karana details.', link: '/panchang' },
   { type: 'page', title: 'Calendar', titleHi: 'कैलेंडर', description: 'Monthly calendar with festivals and Panchang overview per day.', link: '/calendar' },
-  { type: 'page', title: 'Festivals', titleHi: 'त्यौहार', description: 'Complete list of festivals and observances for 2026.', link: '/festivals' },
+  { type: 'page', title: 'Festivals', titleHi: 'त्यौहार', description: 'Complete list of festivals and observances by year.', link: '/festivals' },
   { type: 'page', title: 'Muhurat', titleHi: 'मुहूर्त', description: 'Daily auspicious and inauspicious time windows.', link: '/muhurat' },
   { type: 'page', title: 'Astronomy', titleHi: 'खगोल विज्ञान', description: 'Planetary positions, sun/moon data, eclipses.', link: '/astronomy' },
   { type: 'page', title: 'Devotional', titleHi: 'भक्ति', description: 'Aartis, Mantras, Puja guides, and Chalisas for daily worship.', link: '/devotional' },
@@ -38,6 +41,7 @@ const PAGES: SearchResult[] = [
   { type: 'page', title: 'Choghadiya', titleHi: 'चौघड़िया', description: 'Vedic daily time segments — 8 day and 8 night choghadiyas for auspicious timing.', link: '/choghadiya' },
   { type: 'page', title: 'Hora', titleHi: 'होरा', description: 'Planetary hours — the 24 cosmic time lords governing each hour of the day.', link: '/hora' },
   { type: 'page', title: 'Navagraha', titleHi: 'नवग्रह', description: 'Live sidereal positions of all 9 Vedic planets with rashi, degree, retrograde and dignity status.', link: '/planets' },
+  { type: 'page', title: 'Rashi', titleHi: 'राशि', description: 'The twelve sidereal signs with symbols and lords.', link: '/rashi' },
   { type: 'page', title: 'Settings', titleHi: 'सेटिंग्स', description: 'Theme, location, and app preferences.', link: '/settings' },
 ];
 
@@ -52,13 +56,14 @@ const CONCEPTS: SearchResult[] = [
   { type: 'concept', title: 'Choghadiya', titleHi: 'चौघड़िया', description: '8 time segments per day ruled by classical planets. Used for selecting auspicious times for travel and activities.', link: '/choghadiya' },
   { type: 'concept', title: 'Hora', titleHi: 'होरा', description: '24 planetary hours starting from sunrise, each governed by one of the 7 classical planets in Chaldean order.', link: '/hora' },
   { type: 'concept', title: 'Navagraha', titleHi: 'नवग्रह', description: 'The nine celestial bodies of Vedic astrology: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu.', link: '/planets' },
-  { type: 'concept', title: 'Ayanamsa', titleHi: 'अयनांश', description: 'The angular difference between tropical and sidereal zodiacs. Lahiri Ayanamsa (~24.11°) is used in this app.', link: '/astronomy' },
+  { type: 'concept', title: 'Ayanamsa', titleHi: 'अयनांश', description: 'The angular difference between tropical and sidereal zodiacs. Lahiri Ayanamsa (about 24.2° today) is used in this app.', link: '/astronomy' },
   { type: 'concept', title: 'Vikram Samvat', titleHi: 'विक्रम संवत', description: 'Hindu calendar era starting 57 BCE. Widely used in North India. Currently year 2083.', link: '/panchang' },
   { type: 'concept', title: 'Shaka Samvat', titleHi: 'शक संवत', description: 'National Calendar of India starting 78 CE. Used in official Indian government calendars.', link: '/panchang' },
 ];
 
 export function SearchPage() {
   const [query, setQuery] = useState('');
+  const { location } = useLocation();
 
   const results = useMemo(() => {
     if (!query.trim()) return [];
@@ -67,14 +72,14 @@ export function SearchPage() {
     const all: SearchResult[] = [
       ...PAGES,
       ...CONCEPTS,
-      ...FESTIVALS_2026.map((f): SearchResult => ({
+      ...(query.trim().length > 1 ? festivalsForYear(new Date().getFullYear(), toPlace(location)) : []).filter((f) => f.cat !== 'sankranti').map((f): SearchResult => ({
         type: 'festival',
-        title: f.name,
-        titleHi: f.nameHi,
-        description: f.description,
+        title: f.en,
+        titleHi: f.hi,
+        description: f.civil.d + ' ' + MONTHS_EN[f.civil.m - 1] + ' ' + f.civil.y,
         link: '/festivals',
-        badge: FESTIVAL_TYPE_LABELS[f.type],
-        badgeColor: FESTIVAL_TYPE_COLORS[f.type],
+        badge: f.cat,
+        badgeColor: 'var(--k-indigo)',
       })),
     ];
 
@@ -83,7 +88,7 @@ export function SearchPage() {
       r.titleHi?.includes(q) ||
       r.description.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [query, location]);
 
   const typeIcons: Record<string, typeof Calendar> = {
     page: MapPin,

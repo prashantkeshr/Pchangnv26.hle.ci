@@ -8,7 +8,7 @@ interface Props {
 export function PageTransition({ children }: Props) {
   const location = useLocation();
   return (
-    <div key={location.pathname} style={{ flex: 1, display: 'flex', flexDirection: 'column', animation: 'fadeInUp 0.45s cubic-bezier(0.16,1,0.3,1) both' }}>
+    <div key={location.pathname} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
       {children}
     </div>
   );

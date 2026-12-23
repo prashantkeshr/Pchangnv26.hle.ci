@@ -1,0 +1,8 @@
+.kd-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-3); align-items: end; margin-bottom: var(--space-6); padding-bottom: var(--space-5); border-bottom: 1px solid var(--border-primary); }
+.kd-summary { display: flex; flex-wrap: wrap; justify-content: space-around; gap: var(--space-4); margin-bottom: var(--space-6); }
+.kd-summary figure { display: flex; gap: var(--space-3); align-items: center; }
+.kd-summary figcaption { display: flex; flex-direction: column; }
+.kd-summary small { color: var(--text-tertiary); }
+.kd-summary b { font-family: var(--font-serif); font-size: var(--text-xl); line-height: var(--leading-deva); }
+.kd-summary span { font-size: var(--text-xs); color: var(--text-secondary); }
+.kd-chart { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }

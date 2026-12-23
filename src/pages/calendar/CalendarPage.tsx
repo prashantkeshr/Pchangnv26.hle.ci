@@ -1,212 +1,160 @@
-import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Page } from '@/components/ui/Page';
+import { ExportBar, Section } from '@/components/ui/DocView';
+import { MoonPhase, EclipseDisc } from '@/illustrations/astro';
+import { FestivalGlyph, FestivalArt } from '@/illustrations/festivals';
 import { useDate } from '@/context/DateContext';
-import { getFullPanchang } from '@/calculations/panchang';
-import { getFestivalsForDate, getFestivalsForMonth, FESTIVAL_TYPE_COLORS } from '@/data/festivals';
-import styles from './CalendarPage.module.css';
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-function getDaysInMonth(year: number, month: number) {
-  return new Date(year, month + 1, 0).getDate();
-}
-
-function getFirstDayOfMonth(year: number, month: number) {
-  return new Date(year, month, 1).getDay();
-}
+import { useLocation } from '@/context/LocationContext';
+import { usePrefs } from '@/context/PrefsContext';
+import { REGIONS, regionById } from '@/data/regions';
+import { computeDay, type DayPanchang } from '@/engine/day';
+import { festivalsForYear, type Occurrence } from '@/engine/festivals';
+import { eclipsesBetween } from '@/engine/eclipses';
+import { daysInMonth, dayOfWeek, MONTHS_EN, WEEKDAYS_SHORT_EN, WEEKDAYS_SHORT_HI } from '@/engine/time';
+import { monthDoc, panchangSections, type DocCtx } from '@/utils/doc';
+import { longDate, makeFmt, regionalDate, toCivil, toPlace } from '@/utils/panchang';
+import './calendar.css';
 
 export function CalendarPage() {
   const { selectedDate, setSelectedDate } = useDate();
-  const [viewMonth, setViewMonth] = useState(selectedDate.getMonth());
-  const [viewYear, setViewYear] = useState(selectedDate.getFullYear());
+  const { location } = useLocation();
+  const prefs = usePrefs();
+  const hi = prefs.lang === 'hi';
+  const [q] = useSearchParams();
+  const wanted = q.get('region');
+  useEffect(() => { if (wanted) prefs.setPrefs({ region: regionById(wanted).id }); }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const calendarDays = useMemo(() => {
-    const daysInMonth = getDaysInMonth(viewYear, viewMonth);
-    const firstDay = getFirstDayOfMonth(viewYear, viewMonth);
-    const days: Array<{ day: number; date: Date; isCurrentMonth: boolean }> = [];
+  const y = selectedDate.getFullYear();
+  const m = selectedDate.getMonth() + 1;
+  const place = useMemo(() => toPlace(location), [location]);
+  const region = regionById(prefs.region);
+  const [open, setOpen] = useState<DayPanchang | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (open && !dialog.current?.open) dialog.current?.showModal(); }, [open]);
 
-    const prevMonthDays = getDaysInMonth(viewYear, viewMonth - 1);
-    for (let i = firstDay - 1; i >= 0; i--) {
-      const d = prevMonthDays - i;
-      days.push({ day: d, date: new Date(viewYear, viewMonth - 1, d), isCurrentMonth: false });
-    }
+  const cells = useMemo(() => Array.from({ length: daysInMonth(y, m) }, (_, i) => computeDay({ y, m, d: i + 1 }, place)), [y, m, place]);
+  const fest = useMemo(() => festivalsForYear(y, place).filter((o) => o.civil.m === m), [y, m, place]);
+  const eclipses = useMemo(() => eclipsesBetween(Date.UTC(y, m - 1, 1) - 86400000, Date.UTC(y, m, 1) + 86400000, place).filter((e) => e.civil.m === m), [y, m, place]);
+  const byKey = useMemo(() => {
+    const map = new Map<string, Occurrence[]>();
+    for (const o of fest) map.set(o.key, [...(map.get(o.key) ?? []), o]);
+    return map;
+  }, [fest]);
 
-    for (let d = 1; d <= daysInMonth; d++) {
-      days.push({ day: d, date: new Date(viewYear, viewMonth, d), isCurrentMonth: true });
-    }
-
-    const remaining = 42 - days.length;
-    for (let d = 1; d <= remaining; d++) {
-      days.push({ day: d, date: new Date(viewYear, viewMonth + 1, d), isCurrentMonth: false });
-    }
-
-    return days;
-  }, [viewYear, viewMonth]);
-
-  const monthFestivals = useMemo(() => getFestivalsForMonth(viewYear, viewMonth), [viewYear, viewMonth]);
-
-  const selectedDayPanchang = useMemo(() => getFullPanchang(selectedDate), [selectedDate]);
-  const selectedDayFestivals = useMemo(() => getFestivalsForDate(selectedDate), [selectedDate]);
-
-  const today = new Date();
-  const todayStr = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
-
-  function goToPrevMonth() {
-    if (viewMonth === 0) { setViewMonth(11); setViewYear(viewYear - 1); }
-    else setViewMonth(viewMonth - 1);
-  }
-
-  function goToNextMonth() {
-    if (viewMonth === 11) { setViewMonth(0); setViewYear(viewYear + 1); }
-    else setViewMonth(viewMonth + 1);
-  }
-
-  function goToCurrentMonth() {
-    const now = new Date();
-    setViewMonth(now.getMonth());
-    setViewYear(now.getFullYear());
-    setSelectedDate(now);
-  }
-
-  function handleDayClick(date: Date) {
-    setSelectedDate(date);
-  }
+  const ctx: DocCtx = { place, hour12: prefs.hour12, hi, masaSystem: prefs.masaSystem, region: prefs.region };
+  const move = (delta: number) => setSelectedDate(new Date(y, m - 1 + delta, 1));
+  const first = dayOfWeek({ y, m, d: 1 });
+  const today = toCivil(new Date());
+  const headA = regionalDate(cells[0]!, region.id);
+  const headB = regionalDate(cells[cells.length - 1]!, region.id);
+  const span = headA.month === headB.month ? `${headA.month} ${headA.year}` : `${headA.month} – ${headB.month} ${headB.year}`;
 
   return (
-    <main className={styles.page}>
-      <div className="container">
-        <div className={styles.header}>
-          <div className={styles.monthNav}>
-            <button onClick={goToPrevMonth} className={styles.navBtn} aria-label="Previous month">
-              <ChevronLeft size={18} />
-            </button>
-            <h1 className={styles.monthTitle}>
-              {MONTHS[viewMonth]} {viewYear}
-            </h1>
-            <button onClick={goToNextMonth} className={styles.navBtn} aria-label="Next month">
-              <ChevronRight size={18} />
-            </button>
-          </div>
-          <button onClick={goToCurrentMonth} className={styles.todayBtn}>
-            <CalendarDays size={14} /> Today
-          </button>
+    <Page section="calendar" title={hi ? 'भारतीय पंचांग कैलेंडर' : 'Indian Panchang Calendar'} intro={region.note}
+      actions={<ExportBar getDoc={() => monthDoc(y, m, ctx)} printTo={`/print/month?y=${y}&m=${m}&date=${y}-${m}-1`} />}>
+      <div className="cal-controls k-noprint">
+        <div className="k-bar">
+          <button className="k-btn" aria-label="Previous month" onClick={() => move(-1)}><ChevronLeft size={16} /></button>
+          <select className="k-input" aria-label="Month" value={m} onChange={(e) => setSelectedDate(new Date(y, Number(e.target.value) - 1, 1))}>
+            {MONTHS_EN.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}
+          </select>
+          <input className="k-input" type="number" aria-label="Year" min={1900} max={2100} value={y} style={{ width: 92 }}
+            onChange={(e) => { const v = Number(e.target.value); if (v >= 1900 && v <= 2100) setSelectedDate(new Date(v, m - 1, 1)); }} />
+          <button className="k-btn" aria-label="Next month" onClick={() => move(1)}><ChevronRight size={16} /></button>
+          <button className="k-btn" onClick={() => setSelectedDate(new Date())}>Today</button>
         </div>
-
-        <div className={styles.layout}>
-          <div className={styles.calendarSection}>
-            <div className={styles.weekdayHeader}>
-              {WEEKDAYS.map((d) => (
-                <div key={d} className={styles.weekday}>{d}</div>
-              ))}
-            </div>
-
-            <div className={styles.grid}>
-              {calendarDays.map((item, i) => {
-                const dateStr = `${item.date.getFullYear()}-${item.date.getMonth()}-${item.date.getDate()}`;
-                const isToday = dateStr === todayStr;
-                const isSelected = item.date.getFullYear() === selectedDate.getFullYear()
-                  && item.date.getMonth() === selectedDate.getMonth()
-                  && item.date.getDate() === selectedDate.getDate();
-                const festivals = getFestivalsForDate(item.date);
-                const panchang = item.isCurrentMonth ? getFullPanchang(item.date) : null;
-
-                return (
-                  <button
-                    key={i}
-                    className={`${styles.dayCell} ${!item.isCurrentMonth ? styles.otherMonth : ''} ${isToday ? styles.today : ''} ${isSelected ? styles.selected : ''}`}
-                    onClick={() => handleDayClick(item.date)}
-                  >
-                    <span className={styles.dayNum}>{item.day}</span>
-                    {panchang && (
-                      <span className={styles.tithiName}>{panchang.tithi.nameHi}</span>
-                    )}
-                    {festivals.length > 0 && (
-                      <div className={styles.festivalDots}>
-                        {festivals.slice(0, 3).map((f, j) => (
-                          <span
-                            key={j}
-                            className={styles.dot}
-                            style={{ background: FESTIVAL_TYPE_COLORS[f.type] ?? 'var(--accent-primary)' }}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <aside className={styles.sidebar}>
-            <div className={styles.sidebarDate}>
-              <div className={styles.sidebarDay}>{selectedDate.getDate()}</div>
-              <div className={styles.sidebarFull}>
-                {selectedDate.toLocaleDateString('en-IN', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-              </div>
-            </div>
-
-            <div className={styles.sidebarSection}>
-              <h3 className={styles.sidebarTitle}>Panchang · पंचांग</h3>
-              <div className={styles.panchangMini}>
-                <div className={styles.miniRow}>
-                  <span>Tithi</span>
-                  <span>{selectedDayPanchang.tithi.name} ({selectedDayPanchang.tithi.nameHi})</span>
-                </div>
-                <div className={styles.miniRow}>
-                  <span>Nakshatra</span>
-                  <span>{selectedDayPanchang.nakshatra.name} ({selectedDayPanchang.nakshatra.nameHi})</span>
-                </div>
-                <div className={styles.miniRow}>
-                  <span>Yoga</span>
-                  <span>{selectedDayPanchang.yoga.name}</span>
-                </div>
-                <div className={styles.miniRow}>
-                  <span>Karana</span>
-                  <span>{selectedDayPanchang.karana.name}</span>
-                </div>
-                <div className={styles.miniRow}>
-                  <span>Paksha</span>
-                  <span>{selectedDayPanchang.paksha} ({selectedDayPanchang.paksha === 'Shukla' ? 'शुक्ल' : 'कृष्ण'})</span>
-                </div>
-              </div>
-            </div>
-
-            {selectedDayFestivals.length > 0 && (
-              <div className={styles.sidebarSection}>
-                <h3 className={styles.sidebarTitle}>Festivals · त्यौहार</h3>
-                <div className={styles.festivalList}>
-                  {selectedDayFestivals.map((f) => (
-                    <div key={f.id} className={styles.festivalItem}>
-                      <span className={styles.festivalDot} style={{ background: FESTIVAL_TYPE_COLORS[f.type] ?? 'var(--accent-primary)' }} />
-                      <div>
-                        <div className={styles.festivalName}>{f.name} · {f.nameHi}</div>
-                        <div className={styles.festivalDesc}>{f.description}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {monthFestivals.length > 0 && (
-              <div className={styles.sidebarSection}>
-                <h3 className={styles.sidebarTitle}>This Month</h3>
-                <div className={styles.monthFestList}>
-                  {monthFestivals.map((f) => (
-                    <div key={f.id} className={styles.monthFestItem}>
-                      <span className={styles.monthFestDate}>
-                        {new Date(f.date + 'T00:00:00').getDate()}
-                      </span>
-                      <span className={styles.monthFestName}>{f.name}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </aside>
+        <div className="k-bar">
+          <label className="k-bar">Regional style
+            <select className="k-input" value={region.id} onChange={(e) => prefs.setPrefs({ region: e.target.value })}>
+              {REGIONS.map((r) => <option key={r.id} value={r.id}>{r.name} — {r.native}</option>)}
+            </select>
+          </label>
+          <Link className="k-btn" to={`/print/year?y=${y}`}>Year</Link>
         </div>
       </div>
-    </main>
+
+      <div className="cal k-sheet">
+        <div className="cal-title">
+          <strong>{MONTHS_EN[m - 1]} {y}</strong>
+          <span lang={region.lang}>{region.native} · {span}</span>
+        </div>
+        <div className="cal-grid" role="grid" aria-label={`${MONTHS_EN[m - 1]} ${y}`}>
+          {(hi ? WEEKDAYS_SHORT_HI : WEEKDAYS_SHORT_EN).map((w, i) => <div key={w} role="columnheader" className={`cal-wd ${i === 0 ? 'is-red' : ''}`}>{w}</div>)}
+          {Array.from({ length: first }, (_, i) => <div key={`b${i}`} className="cal-blank" />)}
+          {cells.map((day) => {
+            const occ = byKey.get(day.key) ?? [];
+            const main = occ.filter((o) => o.cat !== 'vrat' && o.cat !== 'sankranti');
+            const vrat = occ.filter((o) => o.cat === 'vrat');
+            const holiday = day.weekday === 0 || occ.some((o) => o.gazetted);
+            const reg = regionalDate(day, region.id);
+            const t = day.tithiAtSunrise;
+            const ec = eclipses.find((e) => e.civil.d === day.civil.d);
+            const isToday = day.civil.y === today.y && day.civil.m === today.m && day.civil.d === today.d;
+            return (
+              <button key={day.key} role="gridcell" className={`cal-cell ${holiday ? 'is-red' : ''} ${isToday ? 'is-today' : ''}`} onClick={() => setOpen(day)}
+                aria-label={`${longDate(day.civil)}, ${t.paksha} ${t.en}, ${day.nakshatraAtSunrise.en}${occ.length ? ', ' + occ.map((o) => o.en).join(', ') : ''}`}>
+                <span className="cal-num">{day.civil.d}</span>
+                <span className="cal-reg" lang={region.lang}>{region.kind === 'solar' ? reg.dayLabel : `${t.paksha === 'Shukla' ? 'शु' : 'कृ'} ${t.inPaksha}`}</span>
+                {region.kind === 'solar' && reg.dayLabel === '1' && <span className="cal-newmonth" lang={region.lang}>{reg.month}</span>}
+                <span className="cal-tithi">
+                  {day.isPurnima && <MoonPhase elongation={180} size={13} />}
+                  {day.isAmavasya && <MoonPhase elongation={0} size={13} />}
+                  <span>{hi ? t.hi : t.en}</span>
+                </span>
+                <span className="cal-nak">{hi ? day.nakshatraAtSunrise.hi : day.nakshatraAtSunrise.en}</span>
+                {main.slice(0, 2).map((o) => <span key={o.id} className={`cal-fest ${o.gazetted ? 'is-gz' : ''}`}><FestivalGlyph id={o.id} category={o.cat} size={16} /><span>{hi ? o.hi : o.en}</span></span>)}
+                <span className="cal-marks">
+                  {vrat.length > 0 && <i className="cal-vrat" title={vrat.map((v) => v.en).join(', ')}>व्रत</i>}
+                  {main.length > 2 && <i>+{main.length - 2}</i>}
+                  {ec && <span title={`${ec.subtype} ${ec.kind} eclipse`}><EclipseDisc kind={ec.kind} magnitude={ec.kind === 'solar' ? Math.max(0.5, ec.magnitude) : 1} penumbral={ec.subtype === 'penumbral'} size={16} /></span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <ul className="k-legend">
+        <li><span className="k-dot" style={{ background: 'var(--c-vermilion)' }} /> Red date: Sunday or gazetted holiday</li>
+        <li><MoonPhase elongation={180} size={13} /> Purnima</li>
+        <li><MoonPhase elongation={0} size={13} /> Amavasya</li>
+        <li><i className="cal-vrat">व्रत</i> Fast / Vrat</li>
+        <li>शु / कृ = Shukla / Krishna tithi number</li>
+        <li>Tithi and Nakshatra are those at sunrise in {location.name}</li>
+      </ul>
+
+      <h2 className="k-h2">Festivals, Vrat and eclipses this month</h2>
+      <div className="k-sheet k-scroll">
+        <table className="k-table">
+          <tbody>
+            {eclipses.map((e) => (
+              <tr key={e.peakMs}><th scope="row">{e.civil.d} {MONTHS_EN[m - 1]}</th><td>{e.subtype} {e.kind} eclipse — {e.visible ? `visible from ${location.name}` : `not visible from ${location.name}`}</td></tr>
+            ))}
+            {fest.map((o) => (
+              <tr key={o.id + o.key} className={o.gazetted ? 'holiday' : ''}><th scope="row">{o.civil.d} {MONTHS_EN[m - 1]}</th><td>{hi ? o.hi : o.en}{o.approximate ? ' (subject to moon sighting)' : ''}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {open && (
+        <dialog ref={dialog} className="k-dialog" onClose={() => setOpen(null)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }} aria-label={longDate(open.civil)}>
+          <div className="k-bar" style={{ justifyContent: 'space-between' }}>
+            <strong>{longDate(open.civil, hi)}</strong>
+            <button className="k-btn" aria-label="Close" onClick={() => dialog.current?.close()}><X size={16} /></button>
+          </div>
+          {(byKey.get(open.key) ?? []).map((o) => (
+            <div key={o.id} className="cal-dlg-fest"><FestivalArt id={o.id} category={o.cat} size={72} /><span><b lang="hi">{o.hi}</b><br />{o.en}{o.note ? <><br /><small>{o.note}</small></> : null}</span></div>
+          ))}
+          <div style={{ display: 'grid', gap: 'var(--space-4)', margin: 'var(--space-4) 0' }}>
+            {panchangSections(open, ctx).filter((s) => s.id === 'angas' || s.id === 'sky').map((s) => <Section key={s.id} s={s} tips={false} />)}
+          </div>
+          <p className="k-prose">Rahu Kaal {makeFmt(open, prefs.hour12).w(open.timings.rahuKaal)}</p>
+          <Link className="k-btn is-primary" to="/panchang" onClick={() => setSelectedDate(new Date(open.civil.y, open.civil.m - 1, open.civil.d))}>Full Panchang</Link>
+        </dialog>
+      )}
+    </Page>
   );
 }

@@ -3,15 +3,20 @@ import { ChevronLeft, ChevronRight, CalendarDays, Clock, AlertTriangle, CheckCir
 import { useDate } from '@/context/DateContext';
 import { useLocation } from '@/context/LocationContext';
 import { getSunData } from '@/calculations/astronomy';
+import { computeDay } from '@/engine/day';
 import { getAllMuhurats } from '@/calculations/muhurat';
 import { formatTime, formatTimeRange, formatDateLong, formatDuration } from '@/utils/format';
 import { Card } from '@/components/common/Card';
+import { ExportBar } from '@/components/ui/DocView';
+import { usePrefs } from '@/context/PrefsContext';
+import { muhuratDoc } from '@/utils/doc';
+import { toCivil, toPlace } from '@/utils/panchang';
 import styles from './MuhuratPage.module.css';
 
 const MUHURAT_EXPLANATIONS: Record<string, { description: string; descHi: string; significance: string }> = {
   'Brahma Muhurat': {
-    description: 'The auspicious time 96 minutes before sunrise to 48 minutes before sunrise.',
-    descHi: 'सूर्योदय से 96 मिनट पहले से 48 मिनट पहले तक का शुभ समय।',
+    description: 'The fourteenth of the fifteen muhurtas of the night, ending one night-muhurta before sunrise.',
+    descHi: 'रात्रि के पंद्रह मुहूर्तों में चौदहवाँ, सूर्योदय से एक मुहूर्त पहले समाप्त होने वाला शुभ समय।',
     significance: 'Ideal for meditation, prayer, study, and spiritual practices. The atmosphere is calm and sattvic.',
   },
   'Abhijit Muhurat': {
@@ -37,14 +42,15 @@ const MUHURAT_EXPLANATIONS: Record<string, { description: string; descHi: string
 };
 
 export function MuhuratPage() {
+  const prefs = usePrefs();
   const { selectedDate, goToPrevDay, goToNextDay, goToToday, isToday, setSelectedDate } = useDate();
   const { location } = useLocation();
 
   const sunData = useMemo(() => getSunData(selectedDate, location.lat, location.lng), [selectedDate, location.lat, location.lng]);
-  const muhurats = useMemo(() => {
-    if (!sunData.sunrise || !sunData.sunset) return [];
-    return getAllMuhurats(sunData.sunrise, sunData.sunset, selectedDate.getDay());
-  }, [sunData, selectedDate]);
+  const muhurats = useMemo(
+    () => getAllMuhurats(computeDay(toCivil(selectedDate), toPlace(location)).timings),
+    [selectedDate, location],
+  );
 
   const auspicious = muhurats.filter((m) => m.type === 'auspicious');
   const inauspicious = muhurats.filter((m) => m.type === 'inauspicious');
@@ -54,6 +60,10 @@ export function MuhuratPage() {
   return (
     <main className={styles.page}>
       <div className="container">
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 'var(--space-3)' }}>
+          <ExportBar getDoc={() => muhuratDoc(toCivil(selectedDate), { place: toPlace(location), hour12: prefs.hour12, hi: prefs.lang === 'hi', masaSystem: prefs.masaSystem, region: prefs.region })}
+            printTo={`/print/muhurat?date=${toCivil(selectedDate).y}-${toCivil(selectedDate).m}-${toCivil(selectedDate).d}`} />
+        </div>
         <div className={styles.hero}>
           <h1 className={styles.title}>Muhurat · मुहूर्त</h1>
           <p className={styles.subtitle}>Auspicious and inauspicious time windows for {formatDateLong(selectedDate)}</p>

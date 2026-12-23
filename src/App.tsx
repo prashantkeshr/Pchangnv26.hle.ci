@@ -5,7 +5,10 @@ import { LocationProvider } from '@/context/LocationContext';
 import { DateProvider } from '@/context/DateContext';
 import { Header } from '@/components/navigation/Header';
 import { Footer } from '@/components/layout/Footer';
-import { Dashboard } from '@/pages/home/Dashboard';
+import { Home } from '@/pages/home/Home';
+import { RashiPage } from '@/pages/rashi/RashiPage';
+import { PrintPage } from '@/pages/print/PrintPage';
+import { PrefsProvider } from '@/context/PrefsContext';
 import { PanchangPage } from '@/pages/panchang/PanchangPage';
 import { CalendarPage } from '@/pages/calendar/CalendarPage';
 import { FestivalsPage } from '@/pages/festivals/FestivalsPage';
@@ -18,7 +21,6 @@ import { HoroscopePage } from '@/pages/horoscope/HoroscopePage';
 import { VratPage } from '@/pages/vrat/VratPage';
 import { KnowledgePage } from '@/pages/knowledge/KnowledgePage';
 import { PersonalCalendar } from '@/pages/personal/PersonalCalendar';
-import { RegionalCalendar } from '@/pages/regional/RegionalCalendar';
 import { NakshatraPage } from '@/pages/nakshatra/NakshatraPage';
 import { KundliPage } from '@/pages/kundli/KundliPage';
 import { TemplesPage } from '@/pages/temples/TemplesPage';
@@ -50,7 +52,7 @@ function AnimatedRoutes() {
   return (
     <PageTransition key={location.pathname}>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<Home />} />
         <Route path="/panchang" element={<PanchangPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/festivals" element={<FestivalsPage />} />
@@ -61,7 +63,7 @@ function AnimatedRoutes() {
         <Route path="/vrat" element={<VratPage />} />
         <Route path="/knowledge" element={<KnowledgePage />} />
         <Route path="/personal" element={<PersonalCalendar />} />
-        <Route path="/regional" element={<RegionalCalendar />} />
+        <Route path="/regional" element={<CalendarPage />} />
         <Route path="/nakshatra" element={<NakshatraPage />} />
         <Route path="/kundli" element={<KundliPage />} />
         <Route path="/temples" element={<TemplesPage />} />
@@ -73,7 +75,9 @@ function AnimatedRoutes() {
         <Route path="/choghadiya" element={<ChoghadiyaPage />} />
         <Route path="/hora" element={<HoraPage />} />
         <Route path="/planets" element={<PlanetsPage />} />
-        <Route path="/gallery" element={<GalleryPage />} />
+        {import.meta.env.DEV && <Route path="/gallery" element={<GalleryPage />} />}
+        <Route path="/rashi" element={<RashiPage />} />
+        <Route path="/print/:kind" element={<PrintPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<PlaceholderPage title="Page Not Found" />} />
@@ -87,12 +91,13 @@ export default function App() {
   return (
     <BrowserRouter>
       <ThemeProvider>
-        <LocationProvider>
+        <PrefsProvider><LocationProvider>
           <DateProvider>
             <Header />
+            <div id="content" style={{ display: 'contents' }} tabIndex={-1} />
             <AnimatedRoutes />
           </DateProvider>
-        </LocationProvider>
+        </LocationProvider></PrefsProvider>
       </ThemeProvider>
     </BrowserRouter>
   );

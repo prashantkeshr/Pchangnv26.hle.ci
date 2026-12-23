@@ -1,286 +1,88 @@
-import { useState, useMemo } from 'react';
-import * as Astronomy from 'astronomy-engine';
-import styles from './KundliPage.module.css';
+import { useMemo, useState } from 'react';
+import { Page } from '@/components/ui/Page';
+import { ExportBar, Section } from '@/components/ui/DocView';
+import { KundaliChart } from '@/components/ui/KundaliChart';
+import { RashiIcon } from '@/illustrations/rashi';
+import { NakshatraIcon } from '@/illustrations/nakshatra';
+import { useLocation } from '@/context/LocationContext';
+import { usePrefs } from '@/context/PrefsContext';
+import { computeKundali, type BirthInput } from '@/engine/kundali';
+import { NAKSHATRA_EN, NAKSHATRA_HI, RASHI_EN, RASHI_HI } from '@/engine/names';
+import { kundaliDoc } from '@/utils/doc';
+import './kundli.css';
 
-const SIGNS = [
-  { name: 'Aries', nameHi: 'मेष', symbol: '♈' },
-  { name: 'Taurus', nameHi: 'वृषभ', symbol: '♉' },
-  { name: 'Gemini', nameHi: 'मिथुन', symbol: '♊' },
-  { name: 'Cancer', nameHi: 'कर्क', symbol: '♋' },
-  { name: 'Leo', nameHi: 'सिंह', symbol: '♌' },
-  { name: 'Virgo', nameHi: 'कन्या', symbol: '♍' },
-  { name: 'Libra', nameHi: 'तुला', symbol: '♎' },
-  { name: 'Scorpio', nameHi: 'वृश्चिक', symbol: '♏' },
-  { name: 'Sagittarius', nameHi: 'धनु', symbol: '♐' },
-  { name: 'Capricorn', nameHi: 'मकर', symbol: '♑' },
-  { name: 'Aquarius', nameHi: 'कुम्भ', symbol: '♒' },
-  { name: 'Pisces', nameHi: 'मीन', symbol: '♓' },
-];
-
-const PLANETS = [
-  { body: 'Sun' as const, name: 'Sun', nameHi: 'सूर्य', abbr: 'Su' },
-  { body: 'Moon' as const, name: 'Moon', nameHi: 'चन्द्र', abbr: 'Mo' },
-  { body: 'Mars' as const, name: 'Mars', nameHi: 'मंगल', abbr: 'Ma' },
-  { body: 'Mercury' as const, name: 'Mercury', nameHi: 'बुध', abbr: 'Me' },
-  { body: 'Jupiter' as const, name: 'Jupiter', nameHi: 'बृहस्पति', abbr: 'Ju' },
-  { body: 'Venus' as const, name: 'Venus', nameHi: 'शुक्र', abbr: 'Ve' },
-  { body: 'Saturn' as const, name: 'Saturn', nameHi: 'शनि', abbr: 'Sa' },
-];
-
-const AYANAMSA = 24.11;
-
-interface PlanetPos {
-  name: string;
-  nameHi: string;
-  abbr: string;
-  longitude: number;
-  siderealLong: number;
-  sign: number;
-  degree: number;
-}
-
-function getSiderealPositions(date: Date): PlanetPos[] {
-  const t = Astronomy.MakeTime(date);
-  return PLANETS.map((p) => {
-    let lon: number;
-    if (p.body === 'Sun') {
-      lon = Astronomy.SunPosition(t).elon;
-    } else if (p.body === 'Moon') {
-      const geo = Astronomy.GeoMoon(t);
-      const ecl = Astronomy.Ecliptic(geo);
-      lon = ecl.elon;
-    } else {
-      lon = Astronomy.EclipticLongitude(p.body as Astronomy.Body, t);
-    }
-    const sid = ((lon - AYANAMSA) % 360 + 360) % 360;
-    const sign = Math.floor(sid / 30);
-    const degree = sid % 30;
-    return { name: p.name, nameHi: p.nameHi, abbr: p.abbr, longitude: lon, siderealLong: sid, sign, degree };
-  });
-}
-
-function getRahuKetu(date: Date): { rahu: PlanetPos; ketu: PlanetPos } {
-  const jd = date.getTime() / 86400000 + 2440587.5;
-  const T = (jd - 2451545.0) / 36525;
-  // Mean longitude of ascending node (Rahu) — Meeus formula
-  let rahuTropical = 125.0445479 - 1934.1362891 * T + 0.0020754 * T * T;
-  rahuTropical = ((rahuTropical % 360) + 360) % 360;
-  const rahuLon = ((rahuTropical - AYANAMSA) % 360 + 360) % 360;
-  const ketuLon = (rahuLon + 180) % 360;
-
-  return {
-    rahu: { name: 'Rahu', nameHi: 'राहु', abbr: 'Ra', longitude: rahuTropical, siderealLong: rahuLon, sign: Math.floor(rahuLon / 30), degree: rahuLon % 30 },
-    ketu: { name: 'Ketu', nameHi: 'केतु', abbr: 'Ke', longitude: (rahuTropical + 180) % 360, siderealLong: ketuLon, sign: Math.floor(ketuLon / 30), degree: ketuLon % 30 },
-  };
-}
-
-function getLagna(date: Date, lat: number, _lon: number): number {
-  const jd = date.getTime() / 86400000 + 2440587.5;
-  const T = (jd - 2451545.0) / 36525;
-  const gmst = 280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * T * T;
-  const lst = ((gmst + _lon) % 360 + 360) % 360;
-  const obliquity = 23.4393 - 0.0130 * T;
-  const oblRad = obliquity * Math.PI / 180;
-  const lstRad = lst * Math.PI / 180;
-  const latRad = lat * Math.PI / 180;
-  let ascendant = Math.atan2(Math.cos(lstRad), -(Math.sin(lstRad) * Math.cos(oblRad) + Math.tan(latRad) * Math.sin(oblRad)));
-  ascendant = ((ascendant * 180 / Math.PI) % 360 + 360) % 360;
-  return ((ascendant - AYANAMSA) % 360 + 360) % 360;
-}
-
-function NorthIndianChart({ lagnaSign, planets }: { lagnaSign: number; planets: PlanetPos[] }) {
-  const size = 320;
-  const half = size / 2;
-  const houseOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-
-  const planetsByHouse: Record<number, string[]> = {};
-  for (const p of planets) {
-    const house = ((p.sign - lagnaSign + 12) % 12);
-    (planetsByHouse[house] ??= []).push(p.abbr);
-  }
-
-  const lines = [
-    `M 0 0 L ${size} 0 L ${size} ${size} L 0 ${size} Z`,
-    `M 0 0 L ${half} ${half}`,
-    `M ${size} 0 L ${half} ${half}`,
-    `M ${size} ${size} L ${half} ${half}`,
-    `M 0 ${size} L ${half} ${half}`,
-    `M ${half} 0 L 0 ${half}`,
-    `M ${half} 0 L ${size} ${half}`,
-    `M ${size} ${half} L ${half} ${size}`,
-    `M 0 ${half} L ${half} ${size}`,
-  ];
-
-  const houseCenters: Array<{ x: number; y: number }> = [
-    { x: half, y: half * 0.35 },
-    { x: half + half * 0.35, y: half * 0.15 },
-    { x: size - half * 0.2, y: half },
-    { x: half + half * 0.35, y: size - half * 0.15 },
-    { x: half, y: size - half * 0.35 },
-    { x: half - half * 0.35, y: size - half * 0.15 },
-    { x: half * 0.2, y: half },
-    { x: half - half * 0.35, y: half * 0.15 },
-    { x: half, y: half * 0.72 },
-    { x: half + half * 0.65, y: half },
-    { x: half, y: size - half * 0.72 },
-    { x: half - half * 0.65, y: half },
-  ];
-
-  return (
-    <svg viewBox={`-2 -2 ${size + 4} ${size + 4}`} className={styles.chartSvg}>
-      {lines.map((d, i) => (
-        <path key={i} d={d} fill="none" stroke="var(--border-secondary)" strokeWidth="1.5" />
-      ))}
-      {houseOrder.map((h) => {
-        const signIdx = (lagnaSign + h) % 12;
-        const sign = SIGNS[signIdx]!;
-        const center = houseCenters[h]!;
-        const planetsInHouse = planetsByHouse[h] ?? [];
-        return (
-          <g key={h}>
-            <text x={center.x} y={center.y - 8} textAnchor="middle" fontSize="9" fill="var(--text-tertiary)">
-              {sign.symbol} {sign.nameHi}
-            </text>
-            {planetsInHouse.length > 0 && (
-              <text x={center.x} y={center.y + 10} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--accent-primary)">
-                {planetsInHouse.join(' ')}
-              </text>
-            )}
-          </g>
-        );
-      })}
-      <text x={half} y={half + 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)">
-        Asc
-      </text>
-    </svg>
-  );
-}
+const ZONES = ['Asia/Kolkata', 'Asia/Kathmandu', 'Asia/Colombo', 'Asia/Dubai', 'Asia/Singapore', 'Asia/Hong_Kong', 'Asia/Tokyo', 'Australia/Sydney', 'Africa/Nairobi', 'Africa/Johannesburg', 'Europe/London', 'Europe/Paris', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'America/Toronto', 'Pacific/Auckland', 'UTC'];
+const SAVE = 'kaal-kundali';
 
 export function KundliPage() {
-  const now = new Date();
-  const [birthDate, setBirthDate] = useState(
-    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  );
-  const [birthTime, setBirthTime] = useState('06:00');
-  const [lat, setLat] = useState('28.6139');
-  const [lon, setLon] = useState('77.2090');
+  const { location, cities } = useLocation();
+  const prefs = usePrefs();
+  const hi = prefs.lang === 'hi';
+  const [style, setStyle] = useState<'north' | 'south'>('north');
+  const [form, setForm] = useState<BirthInput>(() => {
+    try {
+      const s = localStorage.getItem(SAVE);
+      if (s) return JSON.parse(s);
+    } catch { /* ignore */ }
+    return { name: '', date: '2000-01-01', time: '06:00', place: location.name, lat: location.lat, lng: location.lng, tz: location.tz };
+  });
+  const [saved, setSaved] = useState('');
+  const set = (p: Partial<BirthInput>) => { setForm((f) => ({ ...f, ...p })); setSaved(''); };
 
-  const chart = useMemo(() => {
-    const [y, m, d] = birthDate.split('-').map(Number);
-    const [hh, mm] = birthTime.split(':').map(Number);
-    const dt = new Date(y!, m! - 1, d!, hh, mm);
-    const planets = getSiderealPositions(dt);
-    const { rahu, ketu } = getRahuKetu(dt);
-    const allPlanets = [...planets, rahu, ketu];
-    const lagnaLon = getLagna(dt, parseFloat(lat), parseFloat(lon));
-    const lagnaSign = Math.floor(lagnaLon / 30);
-    const lagnaDeg = lagnaLon % 30;
-    return { planets: allPlanets, lagnaSign, lagnaDeg, dt };
-  }, [birthDate, birthTime, lat, lon]);
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(form.date) && /^\d{2}:\d{2}/.test(form.time) && Math.abs(form.lat) <= 66 && Math.abs(form.lng) <= 180;
+  const k = useMemo(() => (valid ? computeKundali(form) : null), [form, valid]);
+  const params = new URLSearchParams({ date: form.date, time: form.time, lat: String(form.lat), lng: String(form.lng), tz: form.tz, name: form.name ?? '', place: form.place ?? '' });
+  const moon = k?.grahas.find((g) => g.key === 'Moon');
+  const sun = k?.grahas.find((g) => g.key === 'Sun');
 
   return (
-    <main className={styles.page}>
-      <div className="container">
-        <div className={styles.hero}>
-          <h1 className={styles.title}>Kundli · कुंडली</h1>
-          <p className={styles.subtitle}>Vedic birth chart with sidereal planetary positions (Lahiri Ayanamsa)</p>
-        </div>
+    <Page section="kundli" title={hi ? 'जन्म कुंडली' : 'Janma Kundali'} intro="Birth chart with sidereal (Lahiri) positions, in North and South Indian layouts. Everything is calculated on your device."
+      actions={k && <ExportBar getDoc={() => kundaliDoc(form, hi)} printTo={`/print/kundali?${params}`} />}>
+      <form className="kd-form k-noprint" onSubmit={(e) => { e.preventDefault(); try { localStorage.setItem(SAVE, JSON.stringify(form)); setSaved('Saved on this device.'); } catch { setSaved('Could not save.'); } }}>
+        <label className="k-field">Name (optional)<input className="k-input" value={form.name} onChange={(e) => set({ name: e.target.value })} /></label>
+        <label className="k-field">Date of birth<input className="k-input" type="date" min="1900-01-01" max="2100-12-31" value={form.date} onChange={(e) => set({ date: e.target.value })} required /></label>
+        <label className="k-field">Time of birth (local)<input className="k-input" type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} required /></label>
+        <label className="k-field">City preset
+          <select className="k-input" value="" onChange={(e) => { const c = cities.find((x) => x.name === e.target.value); if (c) set({ place: c.name, lat: c.lat, lng: c.lng, tz: c.tz }); }}>
+            <option value="">Choose a city…</option>
+            {cities.map((c) => <option key={c.name}>{c.name}</option>)}
+          </select>
+        </label>
+        <label className="k-field">Place of birth<input className="k-input" value={form.place} onChange={(e) => set({ place: e.target.value })} /></label>
+        <label className="k-field">Latitude (N +)<input className="k-input" type="number" step="0.0001" min={-66} max={66} value={form.lat} onChange={(e) => set({ lat: Number(e.target.value) })} required /></label>
+        <label className="k-field">Longitude (E +)<input className="k-input" type="number" step="0.0001" min={-180} max={180} value={form.lng} onChange={(e) => set({ lng: Number(e.target.value) })} required /></label>
+        <label className="k-field">Time zone
+          <select className="k-input" value={form.tz} onChange={(e) => set({ tz: e.target.value })}>
+            {(ZONES.includes(form.tz) ? ZONES : [form.tz, ...ZONES]).map((z) => <option key={z}>{z}</option>)}
+          </select>
+        </label>
+        <button className="k-btn is-primary" type="submit">Save details</button>
+        <span role="status" className="k-prose">{saved}</span>
+      </form>
 
-        <div className={styles.form}>
-          <div className={styles.formGroup}>
-            <label className={styles.formLabel}>Birth Date</label>
-            <input type="date" className={styles.formInput} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
+      {!k && <p className="k-empty" role="alert">Enter a date, time and a latitude between 66°S and 66°N.</p>}
+      {k && moon && sun && (
+        <>
+          <div className="kd-summary">
+            {([['Lagna', k.lagna.rashi, k.lagna.deg], ['Chandra Rashi', moon.rashi, moon.deg], ['Surya Rashi', sun.rashi, sun.deg]] as const).map(([label, r, deg]) => (
+              <figure key={label}><RashiIcon index={r} size={72} /><figcaption><small>{label}</small><b>{hi ? RASHI_HI[r] : RASHI_EN[r]}</b><span>{deg.toFixed(1)}°</span></figcaption></figure>
+            ))}
+            <figure><NakshatraIcon index={moon.nakshatra} size={72} /><figcaption><small>Janma Nakshatra</small><b>{hi ? NAKSHATRA_HI[moon.nakshatra] : NAKSHATRA_EN[moon.nakshatra]}</b><span>Pada {moon.pada}</span></figcaption></figure>
           </div>
-          <div className={styles.formGroup}>
-            <label className={styles.formLabel}>Birth Time</label>
-            <input type="time" className={styles.formInput} value={birthTime} onChange={(e) => setBirthTime(e.target.value)} />
+          <div className="k-split even">
+            <div className="kd-chart">
+              <div className="k-seg" role="group" aria-label="Chart style">
+                <button className="k-btn" aria-pressed={style === 'north'} onClick={() => setStyle('north')}>North Indian</button>
+                <button className="k-btn" aria-pressed={style === 'south'} onClick={() => setStyle('south')}>South Indian</button>
+              </div>
+              <KundaliChart k={k} style={style} hi={hi} />
+              <p className="k-prose">{style === 'north' ? 'Houses are fixed (top centre is the 1st house, counted anticlockwise); red numbers are rashi numbers.' : 'Signs are fixed (Meena top-left, running clockwise); the diagonal stroke marks the Lagna.'} ℞ = retrograde.</p>
+            </div>
+            <div><Section s={kundaliDoc(form, hi).sections[0]!} /></div>
           </div>
-          <div className={styles.formGroup}>
-            <label className={styles.formLabel}>Latitude</label>
-            <input type="number" step="0.0001" className={styles.formInput} value={lat} onChange={(e) => setLat(e.target.value)} />
-          </div>
-          <div className={styles.formGroup}>
-            <label className={styles.formLabel}>Longitude</label>
-            <input type="number" step="0.0001" className={styles.formInput} value={lon} onChange={(e) => setLon(e.target.value)} />
-          </div>
-        </div>
-
-        <div className={styles.infoGrid}>
-          <div className={styles.infoCard}>
-            <div className={styles.infoLabel}>Lagna (Ascendant)</div>
-            <div className={styles.infoValue}>{SIGNS[chart.lagnaSign]?.name}</div>
-            <div className={styles.infoValueHi}>{SIGNS[chart.lagnaSign]?.symbol} {SIGNS[chart.lagnaSign]?.nameHi} {chart.lagnaDeg.toFixed(1)}°</div>
-          </div>
-          <div className={styles.infoCard}>
-            <div className={styles.infoLabel}>Moon Sign (Rashi)</div>
-            <div className={styles.infoValue}>{SIGNS[chart.planets.find((p) => p.name === 'Moon')!.sign]?.name}</div>
-            <div className={styles.infoValueHi}>{SIGNS[chart.planets.find((p) => p.name === 'Moon')!.sign]?.symbol} {SIGNS[chart.planets.find((p) => p.name === 'Moon')!.sign]?.nameHi}</div>
-          </div>
-          <div className={styles.infoCard}>
-            <div className={styles.infoLabel}>Sun Sign</div>
-            <div className={styles.infoValue}>{SIGNS[chart.planets.find((p) => p.name === 'Sun')!.sign]?.name}</div>
-            <div className={styles.infoValueHi}>{SIGNS[chart.planets.find((p) => p.name === 'Sun')!.sign]?.symbol} {SIGNS[chart.planets.find((p) => p.name === 'Sun')!.sign]?.nameHi}</div>
-          </div>
-          <div className={styles.infoCard}>
-            <div className={styles.infoLabel}>Birth Date & Time</div>
-            <div className={styles.infoValue}>{chart.dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-            <div className={styles.infoValueHi}>{chart.dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div>
-          </div>
-        </div>
-
-        <div className={styles.layout}>
-          <div className={styles.chartBox}>
-            <div className={styles.chartTitle}>Rashi Chart (D1)</div>
-            <div className={styles.chartTitleHi}>राशि चार्ट</div>
-            <NorthIndianChart lagnaSign={chart.lagnaSign} planets={chart.planets} />
-          </div>
-
-          <div className={styles.chartBox}>
-            <div className={styles.chartTitle}>Planetary Positions</div>
-            <div className={styles.chartTitleHi}>ग्रह स्थिति</div>
-            <table className={styles.planetTable}>
-              <thead>
-                <tr>
-                  <th>Planet</th>
-                  <th>Sign</th>
-                  <th>Degree</th>
-                </tr>
-              </thead>
-              <tbody>
-                {chart.planets.map((p) => (
-                  <tr key={p.name}>
-                    <td>
-                      <div className={styles.planetName}>{p.name}</div>
-                      <div className={styles.planetNameHi}>{p.nameHi}</div>
-                    </td>
-                    <td>
-                      {SIGNS[p.sign]?.symbol} {SIGNS[p.sign]?.name}
-                      <div className={styles.planetNameHi}>{SIGNS[p.sign]?.nameHi}</div>
-                    </td>
-                    <td>{p.degree.toFixed(2)}°</td>
-                  </tr>
-                ))}
-                <tr>
-                  <td>
-                    <div className={styles.planetName}>Lagna</div>
-                    <div className={styles.planetNameHi}>लग्न</div>
-                  </td>
-                  <td>
-                    {SIGNS[chart.lagnaSign]?.symbol} {SIGNS[chart.lagnaSign]?.name}
-                    <div className={styles.planetNameHi}>{SIGNS[chart.lagnaSign]?.nameHi}</div>
-                  </td>
-                  <td>{chart.lagnaDeg.toFixed(2)}°</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className={styles.disclaimer}>
-          This is an approximate Kundli generated using astronomical calculations with Lahiri Ayanamsa (24.11°).
-          For precise readings, consult a qualified Jyotish astrologer. Rahu/Ketu positions are approximate.
-        </div>
-      </div>
-    </main>
+          <p className="k-prose" style={{ marginTop: 'var(--space-6)' }}>{kundaliDoc(form, hi).sections[1]!.note}</p>
+        </>
+      )}
+    </Page>
   );
 }

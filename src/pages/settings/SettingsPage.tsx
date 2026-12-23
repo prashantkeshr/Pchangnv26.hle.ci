@@ -2,6 +2,8 @@ import { Sun, Moon, Monitor, MapPin } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useLocation, CITIES } from '@/context/LocationContext';
 import { Card } from '@/components/common/Card';
+import { usePrefs } from '@/context/PrefsContext';
+import { REGIONS } from '@/data/regions';
 import styles from './SettingsPage.module.css';
 import type { ThemeMode } from '@/types';
 
@@ -14,6 +16,7 @@ const THEME_OPTIONS: Array<{ value: ThemeMode; label: string; labelHi: string; i
 export function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { location, setLocation } = useLocation();
+  const prefs = usePrefs();
 
   return (
     <main className={styles.page}>
@@ -40,6 +43,31 @@ export function SettingsPage() {
                   </button>
                 );
               })}
+            </div>
+          </Card>
+
+          <Card title="Calendar & format" titleHi="पंचांग">
+            <div className="k-bar" style={{ gap: 'var(--space-4)' }}>
+              <label className="k-field">Language
+                <select className="k-input" value={prefs.lang} onChange={(e) => prefs.setPrefs({ lang: e.target.value as 'en' | 'hi' })}>
+                  <option value="en">English</option><option value="hi">हिन्दी</option>
+                </select>
+              </label>
+              <label className="k-field">Time format
+                <select className="k-input" value={prefs.hour12 ? '12' : '24'} onChange={(e) => prefs.setPrefs({ hour12: e.target.value === '12' })}>
+                  <option value="12">12-hour</option><option value="24">24-hour</option>
+                </select>
+              </label>
+              <label className="k-field">Lunar month
+                <select className="k-input" value={prefs.masaSystem} onChange={(e) => prefs.setPrefs({ masaSystem: e.target.value as 'amanta' | 'purnimanta' })}>
+                  <option value="purnimanta">Purnimanta (North)</option><option value="amanta">Amanta (South &amp; West)</option>
+                </select>
+              </label>
+              <label className="k-field">Regional calendar
+                <select className="k-input" value={prefs.region} onChange={(e) => prefs.setPrefs({ region: e.target.value })}>
+                  {REGIONS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                </select>
+              </label>
             </div>
           </Card>
 
@@ -72,7 +100,7 @@ export function SettingsPage() {
 
           <Card title="About" titleHi="जानकारी">
             <div className={styles.about}>
-              <h3 className={styles.aboutTitle}>Panchang · पंचांग</h3>
+              <h3 className={styles.aboutTitle}>KAAL · काल</h3>
               <p className={styles.aboutText}>
                 A comprehensive Indian Panchang, Calendar, and Celestial Intelligence Platform.
                 All astronomical calculations are performed locally in your browser using the
@@ -81,7 +109,7 @@ export function SettingsPage() {
               <div className={styles.aboutMeta}>
                 <div className={styles.aboutRow}>
                   <span>Ayanamsa</span>
-                  <span>Lahiri (~24.11°)</span>
+                  <span>Lahiri (about 24.2° today)</span>
                 </div>
                 <div className={styles.aboutRow}>
                   <span>Calculation</span>

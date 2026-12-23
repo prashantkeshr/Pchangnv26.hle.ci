@@ -1,0 +1,12 @@
+.as-moon { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; margin-bottom: var(--space-4); }
+.as-big { font-family: var(--font-editorial); font-size: var(--text-2xl); }
+.as-center { display: flex; justify-content: center; }
+.as-center svg, .k-split figure svg { max-width: 100%; height: auto; }
+.as-eclipses { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 var(--space-6); margin-bottom: var(--space-6); }
+.as-eclipses article { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3) 0; border-bottom: 1px solid var(--border-primary); opacity: 0.66; }
+.as-eclipses article.is-visible { opacity: 1; }
+.as-eclipses div { display: flex; flex-direction: column; }
+.as-eclipses span { text-transform: capitalize; font-size: var(--text-sm); }
+.as-eclipses small { font-size: 11px; color: var(--text-tertiary); }
+.as-showers { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
+.as-showers .k-sheet { flex: 1 1 420px; min-width: 0; }

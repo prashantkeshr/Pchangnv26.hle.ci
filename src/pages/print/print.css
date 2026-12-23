@@ -1,0 +1,43 @@
+/* Print surfaces are always light paper, whatever the site theme. */
+.pr, .pr .pr-sheet { --paper-surface: #fff; --paper-ink: #111; --paper-rule: #9b8f73; --paper-head: #efe6cd; --paper-holiday: #A92D1D;
+  --text-primary: #111; --text-secondary: #333; --text-tertiary: #555; --ill-line: #111; --c-vermilion: #A92D1D; }
+.pr { flex: 1; padding: var(--space-4); min-width: 0; max-width: 100vw; }
+.pr-tools { max-width: 1120px; margin: 0 auto var(--space-4); }
+.pr-sheet { min-width: 0; max-width: 794px; margin: 0 auto; background: #fff; color: #111; padding: 28px; border: 1px solid var(--border-primary); }
+.pr-land .pr-sheet { max-width: 1120px; }
+.pr-head { display: flex; gap: 12px; align-items: center; border-bottom: 3px double #A92D1D; padding-bottom: 8px; margin-bottom: 14px; color: #A92D1D; }
+.pr-head h1 { font-family: var(--font-serif); font-size: 20px; color: #111; line-height: 1.5; }
+.pr-head p, .pr-foot { font-size: 11px; color: #444; }
+.pr-foot { margin-top: 14px; }
+.pr section { margin-bottom: 12px; outline: 0; }
+.pr .k-table { font-size: 11.5px; }
+.pr .k-table th, .pr .k-table td { padding: 3px 6px; line-height: 1.45; }
+.pr .k-sheet-title { font-size: 13px; padding: 3px 6px; }
+.pr .k-scroll { overflow-x: auto; }
+.pr-cols { columns: 2; column-gap: 14px; }
+.pr-cols > * { break-inside: avoid; }
+.pr-charts { display: flex; gap: 16px; justify-content: center; margin-bottom: 14px; }
+.pr-charts svg { max-width: 340px; }
+@media (max-width: 720px) { .pr-cols { columns: 1; } .pr-charts { flex-direction: column; align-items: center; } .pr-sheet { padding: 14px; } }
+@media print {
+  body.printing { background: #fff !important; }
+  body.printing * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pr { padding: 0; }
+  .pr .pr-sheet { border: 0; padding: 0; max-width: none; }
+  .pr-head { display: flex !important; }
+  .pr-cols { columns: 2; }
+  .pr tr { break-inside: avoid; }
+  .pr thead { display: table-header-group; }
+  .pr .k-sheet-title { break-after: avoid; }
+  .pr .k-scroll { overflow: visible; }
+}
+/* Compact type on paper so a day or a month fits one A4 page. */
+@media print {
+  .pr-head { margin-bottom: 8px; padding-bottom: 4px; }
+  .pr section { margin-bottom: 6px; }
+  .pr .k-table { font-size: 9.5px; }
+  .pr .k-table th, .pr .k-table td { padding: 1.5px 5px; line-height: 1.35; }
+  .pr .k-sheet-title { font-size: 11px; padding: 2px 5px; }
+  .pr-charts { margin-bottom: 8px; }
+  .pr-foot { margin-top: 6px; }
+}
